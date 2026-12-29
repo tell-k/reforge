@@ -2,7 +2,14 @@
 
 [English](README.md) | 日本語
 
-Mac の環境を別の Mac に引っ越すための雛形。いまの Mac を調べて [Homebrew](https://brew.sh) の Brewfile と [chezmoi](https://www.chezmoi.io/) のソースを書き出し、新しい Mac でそれを適用する。
+macOS のプロビジョニングツール。Mac の環境（入っているもの、設定ファイル、リポジトリ、セットアップの手順）をリポジトリに持っておき、どの Mac にもその環境を作る。いまの Mac を調べて [Homebrew](https://brew.sh) の Brewfile と [chezmoi](https://www.chezmoi.io/) のソースを書き出し、必要な Mac に適用する。
+
+主な用途:
+
+- **新しい Mac への引っ越し**: 古い Mac を調べて、新しい Mac に適用する
+- **作り直し**: クリーンインストールや修理のあとに、同じ環境を戻す
+- **複数の Mac を揃える**: 仕事用と個人用の Mac を同じ環境にする、など
+- **Mac の中身を把握する**: 環境を見直せる形で記録し、ズレを報告させる
 
 dotfiles のリポジトリを持っていなくても使える。持っていない人の設定ファイルは、このリポジトリに直接取り込む。
 
@@ -42,7 +49,7 @@ claude        # codex、copilot などでもよい
 | skill | やること | 頼み方の例 |
 |---|---|---|
 | `reforge-setup` | 初期設定。リポジトリを非公開にしてから調べ（新しい Mac では適用し）、次にやるとよいことを提案する | 「reforge の初期設定をして」 |
-| `reforge-capture` | Mac を調べてリポジトリに反映する。`capture.sh` が見ないものも調べ、必要なスクリプトを書き足す | 「Mac の状態を調べて引っ越しの準備をして」 |
+| `reforge-capture` | Mac を調べてリポジトリに反映する。`capture.sh` が見ないものも調べ、必要なスクリプトを書き足す | 「Mac の状態を調べて記録して」 |
 | `reforge-apply` | 新しい Mac に適用し、失敗したものを調べる | 「この Mac をセットアップして」 |
 | `reforge-check` | Mac とリポジトリのズレを報告する。何も変更しない | 「ズレを確認して」 |
 
@@ -76,6 +83,8 @@ cd reforge-private
 
 ### 1. いまの Mac で調べる
 
+環境をリポジトリに記録する。Mac の状態が変わったら、そのつど実行し直す。
+
 ```bash
 make capture
 ```
@@ -91,7 +100,9 @@ make capture
 
 `CAPTURE.md` を読み、`git diff` で中身を確かめてからコミットして push する。何度実行してもよい。
 
-### 2. 新しい Mac で適用する
+### 2. Mac に適用する
+
+環境を作りたい Mac で実行する。新しい Mac、クリーンインストールしたあとの Mac、同じ環境に揃えたい 2 台目の Mac など。
 
 ```bash
 git clone <自分の非公開リポジトリの URL> ~/reforge
@@ -191,6 +202,10 @@ run_onchange_after_01-import-repos.sh.tmpl    ghq import（ghq.dump が変わっ
 .agents/skills/       AI エージェント向けの手順
 AGENTS.md             skill に対応していないエージェント向けの案内
 ```
+
+## 経緯
+
+reforge の前身は [blister-pack](https://github.com/tell-k/blister-pack)。Ansible の playbook で Mac をプロビジョニングし、Serverspec で結果を確かめる雛形だった。reforge は同じことを Brewfile、chezmoi、シェルスクリプトで行い、いまの Mac を調べる手順とエージェント向けの skill を加えた。
 
 ## ライセンス
 

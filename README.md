@@ -2,7 +2,14 @@
 
 English | [日本語](README.ja.md)
 
-A template for moving your Mac setup to another Mac. It inspects the Mac you use now, writes out a [Homebrew](https://brew.sh) Brewfile and a [chezmoi](https://www.chezmoi.io/) source directory, and applies them on the new Mac.
+A provisioning tool for macOS. It keeps the setup of your Mac in a repository — what is installed, your config files, your repositories, and the steps to set things up — and builds that setup on any Mac. It inspects the Mac you use now, writes out a [Homebrew](https://brew.sh) Brewfile and a [chezmoi](https://www.chezmoi.io/) source directory, and applies them wherever you need them.
+
+What people use it for:
+
+- **Moving to a new Mac**: capture the old one, apply on the new one
+- **Rebuilding**: get the same setup back after a clean install or a repair
+- **Keeping several Macs the same**: a work Mac and a personal Mac, for example
+- **Knowing what is on your Mac**: a reviewable record of the setup, and a check that reports drift
 
 You don't need a dotfiles repository. If you don't have one, your config files are stored directly in this repository.
 
@@ -42,7 +49,7 @@ The scripts in this repository (`capture.sh` and the others, described under "Us
 | Skill | What it does | Example request |
 |---|---|---|
 | `reforge-setup` | First-time setup: makes the repository private, then captures (or applies, on a new Mac), and proposes next steps | "Set up reforge" |
-| `reforge-capture` | Inspects the Mac and updates the repository. Also looks at what `capture.sh` doesn't, and writes the scripts you need | "Inspect this Mac and get it ready to migrate" |
+| `reforge-capture` | Inspects the Mac and updates the repository. Also looks at what `capture.sh` doesn't, and writes the scripts you need | "Inspect this Mac and record its setup" |
 | `reforge-apply` | Applies the repository on a new Mac and investigates failures | "Set up this Mac" |
 | `reforge-check` | Reports the differences between the Mac and the repository. Changes nothing | "Check for drift" |
 
@@ -76,6 +83,8 @@ cd reforge-private
 
 ### 1. Capture the Mac you use now
 
+This records the setup in the repository. Run it again whenever the Mac changes.
+
 ```bash
 make capture
 ```
@@ -91,7 +100,9 @@ This writes the files below. It doesn't change the Mac, except that it runs `bre
 
 Read `CAPTURE.md`, check the result with `git diff`, then commit and push. You can run it as many times as you like.
 
-### 2. Apply on the new Mac
+### 2. Apply on a Mac
+
+Do this on the Mac you want to provision: a new Mac, a Mac after a clean install, or a second Mac you want to keep the same.
 
 ```bash
 git clone <URL of your private repository> ~/reforge
@@ -191,6 +202,10 @@ run_onchange_after_01-import-repos.sh.tmpl    ghq import (when ghq.dump changes)
 .agents/skills/       steps for AI agents
 AGENTS.md             pointers for agents without skill support
 ```
+
+## History
+
+reforge is the successor to [blister-pack](https://github.com/tell-k/blister-pack), a template that provisioned a Mac with Ansible playbooks and tested the result with Serverspec. reforge does the same job with a Brewfile, chezmoi and shell scripts, and adds the capture step and the agent skills.
 
 ## License
 
