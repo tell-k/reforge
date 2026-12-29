@@ -73,6 +73,7 @@ The scripts in this repository (`capture.sh` and the others, described under "Us
 | `reforge-capture` | Inspects the Mac and updates the repository. Also looks at what `capture.sh` doesn't, and writes the scripts you need | "Inspect this Mac and record its setup" |
 | `reforge-apply` | Applies the repository on a new Mac and investigates failures | "Set up this Mac" |
 | `reforge-check` | Reports the differences between the Mac and the repository. Changes nothing | "Check for drift" |
+| `reforge-report` | Opens an HTML page that shows which checks pass and what differs. Changes nothing | "Show me the status" |
 
 The skills live in `.agents/skills/`. They are written in English, and tell the agent to reply in the language you write in.
 
@@ -139,6 +140,16 @@ make verify      # check that everything is in place
 1. `brew bundle` installs what the Brewfile lists
 2. Config files are placed in your home directory
 3. `ghq import` clones your repositories
+
+## Status report
+
+```bash
+make report
+```
+
+`scripts/report.sh` writes a one-off HTML page and opens it in the browser. The page shows whether `verify` passes, which of its checks fail and why (what is not installed, which config files differ, which repositories are not cloned), what is on the Mac but not in the repository, the state of the nightly job and the result of `chezmoi doctor`. It takes up to a minute and changes nothing.
+
+The page is written to a temporary directory, not to the repository. It lists the names of your software and repositories, so don't publish it.
 
 ## Nightly job (optional)
 
@@ -239,6 +250,7 @@ scripts/         the tools
   capture.sh       inspect the current Mac and write the files above
   bootstrap.sh     run once on a Mac to provision
   verify.sh        check that the Mac matches the repository
+  report.sh        open an HTML page that shows the result of the check
   nightly.sh       the optional nightly job
 
 home/            what chezmoi applies to your home directory

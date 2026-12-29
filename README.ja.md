@@ -73,6 +73,7 @@ claude        # codex、copilot などでもよい
 | `reforge-capture` | Mac を調べてリポジトリに反映する。`capture.sh` が見ないものも調べ、必要なスクリプトを書き足す | 「Mac の状態を調べて記録して」 |
 | `reforge-apply` | 新しい Mac に適用し、失敗したものを調べる | 「この Mac をセットアップして」 |
 | `reforge-check` | Mac とリポジトリのズレを報告する。何も変更しない | 「ズレを確認して」 |
+| `reforge-report` | どのチェックが通っていて何が違うかを示す HTML を開く。何も変更しない | 「状況を見せて」 |
 
 skill の本体は `.agents/skills/` にある。英語で書いてあり、エージェントには使う人の言語で答えるよう指示してある。
 
@@ -139,6 +140,16 @@ make verify      # 入ったかを確かめる
 1. `brew bundle` で Brewfile の中身を入れる
 2. 設定ファイルをホームディレクトリに配置する
 3. `ghq import` でリポジトリを clone する
+
+## 状況のレポート
+
+```bash
+make report
+```
+
+`scripts/report.sh` が、その場かぎりの HTML を書き出してブラウザで開く。`verify` が通っているか、通っていないチェックはどれで何が原因か（入っていないもの、内容が違う設定ファイル、clone していないリポジトリ）、Mac にあってリポジトリにないもの、夜間ジョブの状態、`chezmoi doctor` の結果が分かる。1 分ほどかかる。何も変更しない。
+
+HTML はリポジトリではなく一時ディレクトリに書き出す。使っているソフトやリポジトリの名前が載るので、公開しないこと。
 
 ## 夜間ジョブ（任意）
 
@@ -239,6 +250,7 @@ scripts/         道具
   capture.sh       いまの Mac を調べて、上のファイルを書き出す
   bootstrap.sh     環境を作る Mac で最初に 1 回実行する
   verify.sh        リポジトリの内容どおりになっているかを確かめる
+  report.sh        チェックの結果を示す HTML を開く
   nightly.sh       任意の夜間ジョブ
 
 home/            chezmoi がホームディレクトリに適用するもの
