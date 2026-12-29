@@ -10,20 +10,20 @@ dotfiles のリポジトリを持っていなくても使える。持ってい�
 
 - macOS
 - Homebrew（新しい Mac では `bootstrap.sh` が入れる）
-- 自分用の**非公開**リポジトリ（この雛形から作る）
+- 自分用の**非公開**リポジトリ（この雛形から「Use this template」で作る）
 
 Brewfile とリポジトリの一覧には、使っているソフトや非公開リポジトリの名前が載る。公開リポジトリには push しない。
 
 > [!WARNING]
-> 調べた結果を fork に push しない。公開リポジトリの fork は公開になり、push したものもすべて公開される。自分用のコピーは、下の手順で非公開リポジトリに置く。
+> このリポジトリを fork して使わない。公開リポジトリの fork は公開になり、push したものもすべて公開される。自分用のコピーは、下の手順のとおり「Use this template」で作り、非公開にする。
 
 ## AI エージェントで始める
 
-このリポジトリを clone して、その中でコーディングエージェントを開き、reforge の初期設定を頼む。
+この雛形から非公開リポジトリを作り、その中でコーディングエージェントを開いて、reforge の初期設定を頼む。
 
 ```bash
-git clone https://github.com/tell-k/reforge.git ~/reforge
-cd ~/reforge
+gh repo create reforge-private --private --template tell-k/reforge --clone
+cd reforge-private
 claude        # codex、copilot などでもよい
 ```
 
@@ -31,19 +31,24 @@ claude        # codex、copilot などでもよい
 > reforge の初期設定をして
 ```
 
-あとは `reforge-setup` の skill が進める。非公開リポジトリを作って `origin` を付け替え、Mac を調べ、結果を一緒に確かめ、同意を得てからコミットと push をして、最後に次にやるとよいことを提案する。新しい Mac では、自分の非公開リポジトリを clone して同じことを頼むと、今度は環境の適用が始まる。
+あとは `reforge-setup` の skill が進める。リポジトリが非公開であることを確かめ、Mac を調べ、結果を一緒に確かめ、同意を得てからコミットと push をして、最後に次にやるとよいことを提案する。新しい Mac では、自分の非公開リポジトリを clone して同じことを頼むと、今度は環境の適用が始まる。
 
 ## 手で進める
 
 ### 0. 自分用のリポジトリを作る
 
-この雛形を clone して、`origin` を自分の非公開リポジトリに向ける。雛形は `upstream` として残る。
+GitHub で[このリポジトリのページ](https://github.com/tell-k/reforge)の上にある **Use this template** → **Create a new repository** を押し、**Private** を選んで作ったリポジトリを clone する。
 
 ```bash
-git clone https://github.com/tell-k/reforge.git ~/reforge
+git clone <自分の非公開リポジトリの URL> ~/reforge
 cd ~/reforge
-git remote rename origin upstream
-gh repo create reforge-private --private --source=. --remote=origin
+```
+
+[GitHub CLI](https://cli.github.com/) があれば、コマンドでも同じことができる。
+
+```bash
+gh repo create reforge-private --private --template tell-k/reforge --clone
+cd reforge-private
 ```
 
 ### 1. いまの Mac で調べる
