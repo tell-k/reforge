@@ -42,14 +42,16 @@ fi
 echo ""
 echo "=== リポジトリ ==="
 if [ -f "$SRC/ghq.dump" ] && command -v ghq >/dev/null; then
-    # capture.sh と同じ方法で、いま手元にあるリポジトリの origin を集めて比べる
+    # capture.sh と同じ方法（認証情報を取り除いた origin の URL）で集めて比べる
     have="$(mktemp)"
     ghq list -p 2>/dev/null | while IFS= read -r dir; do
         git -C "$dir" remote get-url origin 2>/dev/null
-    done | sort -u > "$have"
+    done | sed -E 's#^(https?://)[^/@]*@#\1#' | sort -u > "$have"
     missing=0
     while IFS= read -r url; do
         [ -n "$url" ] || continue
+        # 認証情報が入った URL が手で書かれていても、比べる前に取り除く（画面にも出さない）
+        url="$(printf '%s' "$url" | sed -E 's#^(https?://)[^/@]*@#\1#')"
         if ! grep -qxF "$url" "$have"; then
             echo "  未取得: $url"
             missing=$((missing + 1))

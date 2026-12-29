@@ -101,7 +101,8 @@ if [ -f "$SRC/dotfiles.list" ]; then
             # 別の仕組み（dotfiles リポジトリなど）が張ったリンク。中身は取り込まない
             printf '%s\t%s\n' "$line" "$(readlink "$target")" >> "$tmp/dot_linked.tsv"
         elif [ -e "$target" ]; then
-            if chezmoi --source "$SRC" add --secrets ignore "$target" 2>> "$tmp/add.err"; then
+            # chezmoi が秘密情報を見つけたファイルは取り込まない（--secrets error）
+            if chezmoi --source "$SRC" add --secrets error "$target" 2>> "$tmp/add.err"; then
                 echo "$line" >> "$tmp/dot_added.txt"
             else
                 echo "$line" >> "$tmp/dot_failed.txt"
@@ -109,18 +110,23 @@ if [ -f "$SRC/dotfiles.list" ]; then
         fi
     done < "$SRC/dotfiles.list"
 fi
-[ -s "$tmp/dot_failed.txt" ] && { warn "取り込めなかった dotfiles がある"; cat "$tmp/add.err" >&2; }
+# chezmoi のメッセージには秘密情報の値が入ることがあるので、画面には出さない
+[ -s "$tmp/dot_failed.txt" ] && warn "取り込まなかった dotfiles がある。CAPTURE.md を見る"
 
 # ------------------------------------------------------------------
 # 4. リポジトリの一覧
 # ------------------------------------------------------------------
 repos=0
+stripped=0
 if command -v ghq >/dev/null; then
     say "ghq のリポジトリを書き出す"
     ghq list -p 2>/dev/null | while IFS= read -r dir; do
         git -C "$dir" remote get-url origin 2>/dev/null
-    done | sort -u > "$SRC/ghq.dump"
+    done | sort -u > "$tmp/origins.txt"
+    # https://ユーザー名:トークン@... の形で登録された URL から、認証情報を取り除く
+    sed -E 's#^(https?://)[^/@]*@#\1#' "$tmp/origins.txt" | sort -u > "$SRC/ghq.dump"
     repos=$(count_lines "$SRC/ghq.dump")
+    stripped=$(grep -cE '^https?://[^/@]*@' "$tmp/origins.txt" || true)
 fi
 
 # ------------------------------------------------------------------
@@ -131,6 +137,10 @@ grep -rnIiE \
     -e '(token|secret|passw(or)?d|api[_-]?key|access[_-]?key)[a-z0-9_]*["'"'"']?[[:space:]]*[=:]' \
     -e '-----BEGIN [A-Z ]*PRIVATE KEY-----' \
     -e 'gh[pousr]_[A-Za-z0-9]{20,}' \
+    -e 'github_pat_[A-Za-z0-9_]{20,}' \
+    -e 'glpat-[A-Za-z0-9_-]{20,}' \
+    -e 'xox[abprs]-[A-Za-z0-9-]{10,}' \
+    -e 'https?://[^/@[:space:]]+:[^/@[:space:]]+@' \
     -e 'AKIA[0-9A-Z]{16}' \
     -e 'sk-[A-Za-z0-9_-]{20,}' \
     --exclude-dir=.git --exclude-dir=.claude --exclude-dir=.agents \
@@ -203,7 +213,7 @@ grep -E '^(Warning|Error)' "$tmp/dump.err" > "$tmp/dump.warn" 2>/dev/null
         echo ""
     fi
     if [ -s "$tmp/dot_failed.txt" ]; then
-        echo "取り込みに失敗したもの:"
+        echo "取り込まなかったもの。chezmoi が秘密情報らしきものを見つけたか、読めなかった。\`chezmoi --source . add --secrets error <パス>\` で理由を確かめ、秘密情報を別のファイルに分けてから取り込む。"
         echo ""
         sed 's/^/- ~\//' "$tmp/dot_failed.txt"
         echo ""
@@ -216,6 +226,10 @@ grep -E '^(Warning|Error)' "$tmp/dump.err" > "$tmp/dump.warn" 2>/dev/null
     echo ""
     if command -v ghq >/dev/null; then
         echo "ghq.dump に $repos 件。"
+        if [ "$stripped" != 0 ]; then
+            echo ""
+            echo "URL に認証情報（ユーザー名やトークン）が入っていたリポジトリが $stripped 件あった。ghq.dump には取り除いて書いてある。トークンを URL に入れたままにせず、\`git remote set-url\` で外して、認証は credential helper か SSH に任せる。"
+        fi
     else
         echo "ghq が無いので書き出していない。"
     fi
