@@ -1,5 +1,7 @@
 # reforge
 
+![reforge: 鋳型に収まったロボット](docs/img/hero.svg)
+
 [English](README.md) | 日本語
 
 macOS のプロビジョニングツール。Mac の環境（入っているもの、設定ファイル、リポジトリ、セットアップの手順）をリポジトリに持っておき、どの Mac にもその環境を作る。いまの Mac を調べて [Homebrew](https://brew.sh) の Brewfile と [chezmoi](https://www.chezmoi.io/) のソースを書き出し、必要な Mac に適用する。

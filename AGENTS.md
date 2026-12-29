@@ -21,7 +21,7 @@ The optional nightly job is managed with `./scripts/nightly.sh` (`enable HH:MM`,
 
 - `scripts/`: the tools (`capture.sh`, `bootstrap.sh`, `verify.sh`, `report.sh`, `nightly.sh`). Run them from anywhere; they work on the repository they are in.
 - `home/`: the chezmoi source (`.chezmoiroot` points here). Captured dotfiles and the `run_onchange_` scripts live here.
-- `docs/img/`: the diagrams in the READMEs. Don't edit the SVG files; change `docs/img/architecture.py` and run it.
+- `docs/img/`: the images in the READMEs. `hero.svg` is drawn by hand. Don't edit `architecture*.svg`; change `docs/img/architecture.py` and run it.
 - Top level: `Brewfile`, `ghq.dump`, `CAPTURE.md` (written by capture), `dotfiles.list`, `nightly.conf`.
 
 ## Rules
