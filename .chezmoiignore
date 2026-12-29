@@ -11,5 +11,7 @@ dotfiles.list
 capture.sh
 bootstrap.sh
 verify.sh
+nightly.sh
+nightly.conf
 .claude
 .agents

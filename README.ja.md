@@ -119,6 +119,21 @@ make verify      # 入ったかを確かめる
 2. 設定ファイルをホームディレクトリに配置する
 3. `ghq import` でリポジトリを clone する
 
+## 夜間ジョブ（任意）
+
+毎晩、Mac を最新にしてチェックさせることができる。既定では無効。`reforge-setup` が、有効にするか、何時に動かすかを聞く。自分で有効にすることもできる。
+
+```bash
+./nightly.sh enable 04:00               # 毎晩 4:00 に Homebrew のパッケージを更新してからチェックする
+./nightly.sh enable 04:00 --no-upgrade  # チェックだけ行う
+./nightly.sh status
+./nightly.sh disable
+```
+
+ジョブは毎晩、`brew update`、`brew upgrade --formula`、`brew cleanup` を実行し（`--no-upgrade` のときは省く）、続けて `chezmoi doctor` と `./verify.sh` を実行する。出力は `~/Library/Logs/reforge-nightly.log` に書かれ、チェックが失敗すると macOS の通知が出る。その時刻に Mac が起きている必要がある。
+
+設定は `nightly.conf` に保存される。コミットしておくと、このリポジトリから環境を作るどの Mac にも、`make apply` で同じジョブが登録される。
+
 ## 引き継がないもの
 
 `capture.sh` は次のものを見ない。必要なら `reforge-capture` に頼むか、手でスクリプトを足す。
@@ -127,7 +142,7 @@ make verify      # 入ったかを確かめる
 - アプリの中のデータとサインインの状態
 - 言語のバージョン管理（mise、rbenv、nvm など）で入れたもの
 - macOS の設定（Dock、キーボード、Finder など）
-- `~/Library/LaunchAgents` の常駐処理
+- `~/Library/LaunchAgents` に置いた自作の常駐処理
 - `/Applications` にあって cask が見つからなかったアプリ（`CAPTURE.md` に一覧が出る）
 
 ## カスタマイズ
@@ -191,11 +206,13 @@ run_onchange_after_NN-<名前>.sh.tmpl    設定ファイルを配置した後�
 capture.sh       いまの Mac を調べて書き出す
 bootstrap.sh     新しい Mac で最初に 1 回実行する
 verify.sh        リポジトリの内容どおりになっているかを確かめる
+nightly.sh       任意の夜間ジョブ（設定は nightly.conf）
 dotfiles.list    取り込む設定ファイルの一覧
 Makefile         上のスクリプトと chezmoi のショートカット
 
 run_onchange_before_01-brew-bundle.sh.tmpl    brew bundle（Brewfile が変わったとき）
 run_onchange_after_01-import-repos.sh.tmpl    ghq import（ghq.dump が変わったとき）
+run_onchange_after_02-nightly.sh.tmpl         夜間ジョブの登録と解除（nightly.conf が変わったとき）
 .chezmoi.toml.tmpl    chezmoi の設定（このリポジトリの場所を記録する）
 .chezmoiignore        ホームディレクトリに配置しないファイル
 
@@ -205,7 +222,7 @@ AGENTS.md             skill に対応していないエージェント向けの�
 
 ## 経緯
 
-reforge の前身は [blister-pack](https://github.com/tell-k/blister-pack)。Ansible の playbook で Mac をプロビジョニングし、Serverspec で結果を確かめる雛形だった。reforge は同じことを Brewfile、chezmoi、シェルスクリプトで行い、いまの Mac を調べる手順とエージェント向けの skill を加えた。
+reforge の前身は [blister-pack](https://github.com/tell-k/blister-pack)。Ansible の playbook で Mac をプロビジョニングし、Serverspec で結果を確かめる雛形だった。考え方は記事「[Macの開発環境構築(Ansible + Serverspec + Travis CI)](https://qiita.com/tell-k/items/a449f60ad3494fda00fa)」にまとめてある。reforge は同じことを Brewfile、chezmoi、シェルスクリプトで行い、いまの Mac を調べる手順とエージェント向けの skill を加えた。
 
 ## ライセンス
 
