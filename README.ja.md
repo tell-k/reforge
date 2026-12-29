@@ -15,6 +15,27 @@ dotfiles のリポジトリを持っていなくても使える。持ってい�
 
 コーディングエージェント（Claude Code、Codex CLI、GitHub Copilot CLI、Antigravity CLI、Kiro CLI）に任せて使う前提で作ってある。エージェントに初期設定を頼めば、同梱の skill が残りを進める。すべての手順を手で実行することもできる。
 
+## システム構成
+
+![reforge の構成図。番号は流れの順](docs/img/architecture.ja.svg)
+
+番号は、流れの順を表す。
+
+| 番号 | 流れ | 中身 |
+|---|---|---|
+| 1 | ユーザー → AI エージェント | エージェントに「reforge を初期設定して」と頼む。`reforge-setup` の skill が動く |
+| 2 | AI エージェント → capture | エージェントが `scripts/capture.sh` を実行する。手で行うなら `make capture` |
+| 3 | Mac → capture | Homebrew で入れたもの、アプリ、`dotfiles.list` に書いた設定ファイル、リポジトリを調べる |
+| 4 | capture → 自分のリポジトリ | `Brewfile`、`home/`、`ghq.dump`、`CAPTURE.md` を書き出す。内容を確かめたあと、コミットして非公開リポジトリに push する |
+| 5 | 自分のリポジトリ → 環境を作る Mac | 環境を作る Mac でリポジトリを clone する |
+| 6 | AI エージェントか自分 → bootstrap | `scripts/bootstrap.sh` が Homebrew と chezmoi を入れ、リポジトリを chezmoi のソースとして登録する |
+| 7 | bootstrap → apply | `make apply` がソフトを入れ、設定ファイルを置き、リポジトリを clone する |
+| 8 | apply → verify | `scripts/verify.sh` が Mac とリポジトリを比べ、違いを報告する |
+
+破線は任意の夜間ジョブ。launchd が毎晩、Homebrew の更新と同じチェックを実行する。既定では無効。
+
+「いま使っている Mac」と「環境を作る Mac」は、同じ Mac でもよい（クリーンインストールのあとなど）。
+
 ## 必要なもの
 
 - macOS
