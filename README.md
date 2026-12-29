@@ -1,0 +1,129 @@
+# reforge
+
+English | [日本語](README.ja.md)
+
+A template for moving your Mac setup to another Mac. It inspects the Mac you use now, writes out a [Homebrew](https://brew.sh) Brewfile and a [chezmoi](https://www.chezmoi.io/) source directory, and applies them on the new Mac.
+
+You don't need a dotfiles repository. If you don't have one, your config files are stored directly in this repository.
+
+## Requirements
+
+- macOS
+- Homebrew (`bootstrap.sh` installs it on the new Mac)
+- A **private** repository of your own, created from this template
+
+The Brewfile and the repository list contain the names of the software you use and of your private repositories. Don't push them to a public repository.
+
+## Usage
+
+### 0. Create your own repository
+
+Copy this template and point it at a private remote.
+
+```bash
+git clone https://github.com/tell-k/reforge.git ~/reforge
+cd ~/reforge
+git remote set-url origin <URL of your private repository>
+```
+
+### 1. Capture the Mac you use now
+
+```bash
+make capture
+```
+
+This writes the files below. It doesn't change the Mac, except that it runs `brew install chezmoi` when chezmoi is missing.
+
+| File | Contents |
+|---|---|
+| `Brewfile` | Everything installed with Homebrew: formulae, casks, App Store apps, VS Code extensions and so on. Apps you installed by hand that have a cask of the same name are appended as comments |
+| `dot_*` etc. | The config files listed in `dotfiles.list` that exist on this Mac |
+| `ghq.dump` | URLs of the repositories managed by [ghq](https://github.com/x-motemen/ghq), if you use it |
+| `CAPTURE.md` | A summary of what was found: apps installed by hand, dotfiles that were skipped, and where lines that look like secrets are |
+
+Read `CAPTURE.md`, check the result with `git diff`, then commit and push. You can run it as many times as you like.
+
+### 2. Apply on the new Mac
+
+```bash
+git clone <URL of your private repository> ~/reforge
+cd ~/reforge
+make bootstrap   # install Homebrew and chezmoi, and register this repository
+make diff        # see what will change
+make apply       # apply
+make verify      # check that everything is in place
+```
+
+`make apply` runs in this order:
+
+1. `brew bundle` installs what the Brewfile lists
+2. Config files are placed in your home directory
+3. `ghq import` clones your repositories
+
+## Let an AI agent do it
+
+`capture.sh` only looks at what can be found mechanically. Questions like "is this cask really the same app?", "which language version manager do I use?" or "how do I carry over my own background jobs?" need judgment, so the steps for them are provided as skills for coding agents.
+
+| Skill | What it does | Example request |
+|---|---|---|
+| `reforge-capture` | Inspects the Mac and updates the repository. Also looks at what `capture.sh` doesn't, and writes the scripts you need | "Inspect this Mac and get it ready to migrate" |
+| `reforge-apply` | Applies the repository on a new Mac and investigates failures | "Set up this Mac" |
+| `reforge-check` | Reports the differences between the Mac and the repository. Changes nothing | "Check for drift" |
+
+The skills live in `.agents/skills/`. They are written in Japanese.
+
+| Tool | Where it reads skills from |
+|---|---|
+| Codex CLI, GitHub Copilot CLI, Antigravity CLI, Kiro CLI | `.agents/skills/` |
+| Claude Code | `.claude/skills/` (a symlink to `.agents/skills/`) |
+| Tools without skill support | `AGENTS.md`, which points to the same steps |
+
+## What is not carried over
+
+`capture.sh` doesn't look at the following. Ask `reforge-capture`, or add a script by hand.
+
+- Secrets: SSH keys, tokens, `.env` files and other credentials. Move them some other, safe way
+- Data inside apps, and sign-in state
+- Anything installed with a language version manager (mise, rbenv, nvm and so on)
+- macOS settings (Dock, keyboard, Finder and so on)
+- Background jobs in `~/Library/LaunchAgents`
+- Apps in `/Applications` for which no cask was found (listed in `CAPTURE.md`)
+
+## Customizing
+
+### Capture more config files
+
+Add paths relative to your home directory to `dotfiles.list`, then run `make capture` again.
+
+### Add a step
+
+Add a chezmoi `run_onchange_` script. `make apply` runs it only when its contents have changed.
+
+```
+run_onchange_before_NN-<name>.sh.tmpl   runs before config files are placed
+run_onchange_after_NN-<name>.sh.tmpl    runs after config files are placed
+```
+
+To re-run a script when another file changes, embed that file's hash in a comment, as the existing scripts do.
+
+```bash
+# Brewfile hash: {{ include "Brewfile" | sha256sum }}
+```
+
+## Files
+
+```
+capture.sh       inspect the current Mac and write the files
+bootstrap.sh     run once on a new Mac
+verify.sh        check that the Mac matches the repository
+dotfiles.list    the config files to capture
+Makefile         shortcuts for the scripts above and chezmoi
+
+run_onchange_before_01-brew-bundle.sh.tmpl    brew bundle (when the Brewfile changes)
+run_onchange_after_01-import-repos.sh.tmpl    ghq import (when ghq.dump changes)
+.chezmoi.toml.tmpl    chezmoi config (records where this repository is)
+.chezmoiignore        files that are not placed in your home directory
+
+.agents/skills/       steps for AI agents
+AGENTS.md             pointers for agents without skill support
+```

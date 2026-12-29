@@ -1,0 +1,20 @@
+# capture.sh が取り込む dotfiles。ホームディレクトリからの相対パスを 1 行に 1 つ書く。
+# 実在するものだけが取り込まれる。シンボリックリンクは取り込まず、CAPTURE.md に報告する。
+# 秘密情報（トークン、鍵、パスワード）が入っているファイルは書かない。
+
+.zshrc
+.zprofile
+.zshenv
+.bashrc
+.bash_profile
+.gitconfig
+.config/git/config
+.config/git/ignore
+.vimrc
+.tmux.conf
+.config/nvim
+.config/ghostty
+.config/karabiner/karabiner.json
+
+# 接続先のホスト名が載るので、既定では外してある。鍵そのもの（id_ed25519 など）は書かない
+# .ssh/config

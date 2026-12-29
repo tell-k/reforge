@@ -1,0 +1,129 @@
+# reforge
+
+[English](README.md) | 日本語
+
+Mac の環境を別の Mac に引っ越すための雛形。いまの Mac を調べて [Homebrew](https://brew.sh) の Brewfile と [chezmoi](https://www.chezmoi.io/) のソースを書き出し、新しい Mac でそれを適用する。
+
+dotfiles のリポジトリを持っていなくても使える。持っていない人の設定ファイルは、このリポジトリに直接取り込む。
+
+## 必要なもの
+
+- macOS
+- Homebrew（新しい Mac では `bootstrap.sh` が入れる）
+- 自分用の**非公開**リポジトリ（この雛形から作る）
+
+Brewfile とリポジトリの一覧には、使っているソフトや非公開リポジトリの名前が載る。公開リポジトリには push しない。
+
+## 使い方
+
+### 0. 自分用のリポジトリを作る
+
+この雛形を自分用にコピーして、非公開のリモートに向ける。
+
+```bash
+git clone https://github.com/tell-k/reforge.git ~/reforge
+cd ~/reforge
+git remote set-url origin <自分の非公開リポジトリの URL>
+```
+
+### 1. いまの Mac で調べる
+
+```bash
+make capture
+```
+
+次のファイルが書き出される。Mac の側は変更しない（chezmoi が無いときだけ `brew install chezmoi` を実行する）。
+
+| ファイル | 中身 |
+|---|---|
+| `Brewfile` | Homebrew で入れたもの（formula、cask、App Store のアプリ、VS Code の拡張など）。手で入れたアプリのうち同じ名前の cask があるものは、末尾にコメントで足される |
+| `dot_*` など | `dotfiles.list` に書いた設定ファイルのうち、実在するもの |
+| `ghq.dump` | [ghq](https://github.com/x-motemen/ghq) で管理しているリポジトリの URL（ghq があるときだけ） |
+| `CAPTURE.md` | 調べた結果のまとめ。手で入れたアプリ、取り込まなかった dotfiles、秘密情報らしき行の場所 |
+
+`CAPTURE.md` を読み、`git diff` で中身を確かめてからコミットして push する。何度実行してもよい。
+
+### 2. 新しい Mac で適用する
+
+```bash
+git clone <自分の非公開リポジトリの URL> ~/reforge
+cd ~/reforge
+make bootstrap   # Homebrew と chezmoi を入れて、このリポジトリを登録する
+make diff        # 何が変わるかを見る
+make apply       # 適用する
+make verify      # 入ったかを確かめる
+```
+
+`make apply` は次の順に動く。
+
+1. `brew bundle` で Brewfile の中身を入れる
+2. 設定ファイルをホームディレクトリに配置する
+3. `ghq import` でリポジトリを clone する
+
+## AI エージェントに任せる
+
+`capture.sh` は機械的に調べられることしか見ない。「この cask は本当に同じアプリか」「言語のバージョン管理は何を使っているか」「自作の常駐処理をどう引き継ぐか」のような判断は、コーディングエージェントに任せられるように手順を skill として置いてある。
+
+| skill | やること | 頼み方の例 |
+|---|---|---|
+| `reforge-capture` | Mac を調べてリポジトリに反映する。`capture.sh` が見ないものも調べ、必要なスクリプトを書き足す | 「Mac の状態を調べて引っ越しの準備をして」 |
+| `reforge-apply` | 新しい Mac に適用し、失敗したものを調べる | 「この Mac をセットアップして」 |
+| `reforge-check` | Mac とリポジトリのズレを報告する。何も変更しない | 「ズレを確認して」 |
+
+skill の本体は `.agents/skills/` にある。
+
+| ツール | 読む場所 |
+|---|---|
+| Codex CLI、GitHub Copilot CLI、Antigravity CLI、Kiro CLI | `.agents/skills/` |
+| Claude Code | `.claude/skills/`（`.agents/skills/` へのシンボリックリンク） |
+| skill に対応していないツール | `AGENTS.md`（同じ手順への案内を書いてある） |
+
+## 引き継がないもの
+
+`capture.sh` は次のものを見ない。必要なら `reforge-capture` に頼むか、手でスクリプトを足す。
+
+- 秘密情報（SSH の鍵、トークン、`.env`、各種の認証情報）。別の安全な方法で移す
+- アプリの中のデータとサインインの状態
+- 言語のバージョン管理（mise、rbenv、nvm など）で入れたもの
+- macOS の設定（Dock、キーボード、Finder など）
+- `~/Library/LaunchAgents` の常駐処理
+- `/Applications` にあって cask が見つからなかったアプリ（`CAPTURE.md` に一覧が出る）
+
+## カスタマイズ
+
+### 取り込む設定ファイルを増やす
+
+`dotfiles.list` にホームディレクトリからの相対パスを足して、`make capture` をやり直す。
+
+### 処理を足す
+
+chezmoi の `run_onchange_` スクリプトを足す。中身が変わったときだけ、`make apply` で実行される。
+
+```
+run_onchange_before_NN-<名前>.sh.tmpl   設定ファイルを配置する前に実行
+run_onchange_after_NN-<名前>.sh.tmpl    設定ファイルを配置した後に実行
+```
+
+別のファイルが変わったときに実行し直したい場合は、既存のスクリプトと同じように、そのファイルのハッシュをコメントに埋め込む。
+
+```bash
+# Brewfile hash: {{ include "Brewfile" | sha256sum }}
+```
+
+## ファイル構成
+
+```
+capture.sh       いまの Mac を調べて書き出す
+bootstrap.sh     新しい Mac で最初に 1 回実行する
+verify.sh        リポジトリの内容どおりになっているかを確かめる
+dotfiles.list    取り込む設定ファイルの一覧
+Makefile         上のスクリプトと chezmoi のショートカット
+
+run_onchange_before_01-brew-bundle.sh.tmpl    brew bundle（Brewfile が変わったとき）
+run_onchange_after_01-import-repos.sh.tmpl    ghq import（ghq.dump が変わったとき）
+.chezmoi.toml.tmpl    chezmoi の設定（このリポジトリの場所を記録する）
+.chezmoiignore        ホームディレクトリに配置しないファイル
+
+.agents/skills/       AI エージェント向けの手順
+AGENTS.md             skill に対応していないエージェント向けの案内
+```

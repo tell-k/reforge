@@ -1,0 +1,14 @@
+# リポジトリには置くが、ホームディレクトリには配置しないファイル
+README.md
+README.ja.md
+AGENTS.md
+CAPTURE.md
+Makefile
+Brewfile
+ghq.dump
+dotfiles.list
+capture.sh
+bootstrap.sh
+verify.sh
+.claude
+.agents

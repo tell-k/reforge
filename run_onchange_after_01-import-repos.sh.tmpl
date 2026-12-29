@@ -1,0 +1,15 @@
+{{ if stat (joinPath .chezmoi.sourceDir "ghq.dump") -}}
+#!/bin/bash
+set -u
+
+# ghq.dump hash: {{ include "ghq.dump" | sha256sum }}
+
+eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv)"
+
+if command -v ghq >/dev/null; then
+    echo "==> ghq import"
+    ghq import < "{{ .chezmoi.sourceDir }}/ghq.dump" || echo "!!  取得できなかったリポジトリがある。make verify で確かめる"
+else
+    echo "!!  ghq が無いのでリポジトリは取得しない（Brewfile に brew \"ghq\" を足す）"
+fi
+{{ end -}}
