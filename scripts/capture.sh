@@ -75,18 +75,19 @@ fi
 : > "$tmp/brew_active.txt"    # keys of the lines that are not comments
 : > "$tmp/brew_new.txt"       # lines of the dump that the Brewfile doesn't have
 : > "$tmp/brew_missing.txt"   # in the Brewfile but not installed
+# brew never writes to the repository itself. A tap line can carry a URL with credentials
+# in it (https://user:token@host/...): they are removed before anything is written
+if ! brew bundle dump --file=- > "$tmp/dump.raw" 2> "$tmp/dump.err"; then
+    warn "brew bundle dump failed"
+    cat "$tmp/dump.err" >&2
+    exit 1
+fi
+sed -E 's#(https?://)[^/"[:space:]]*@#\1#g' "$tmp/dump.raw" > "$tmp/dump.txt"
+rm -f "$tmp/dump.raw"
+
 if [ "$reset" = 0 ] && [ -f "$SRC/Brewfile" ]; then
     brew_mode="kept"
     say "Comparing the Brewfile with what is installed (the Brewfile is kept; --reset writes it again)"
-    if ! brew bundle dump --file=- > "$tmp/dump.raw" 2> "$tmp/dump.err"; then
-        warn "brew bundle dump failed"
-        cat "$tmp/dump.err" >&2
-        exit 1
-    fi
-    # A tap line can carry a URL with credentials in it (https://user:token@host/...).
-    # Remove them here, so that they reach neither the Brewfile nor CAPTURE.md
-    sed -E 's#(https?://)[^/"[:space:]]*@#\1#g' "$tmp/dump.raw" > "$tmp/dump.txt"
-    rm -f "$tmp/dump.raw"
     brew_keys < "$SRC/Brewfile" > "$tmp/brew_known.txt"
     grep -v '^[[:space:]]*#' "$SRC/Brewfile" | brew_keys > "$tmp/brew_active.txt"
     while IFS= read -r line; do
@@ -101,11 +102,7 @@ if [ "$reset" = 0 ] && [ -f "$SRC/Brewfile" ]; then
 else
     brew_mode="new"
     say "Writing Brewfile"
-    if ! brew bundle dump --force --file="$SRC/Brewfile" 2> "$tmp/dump.err"; then
-        warn "brew bundle dump failed"
-        cat "$tmp/dump.err" >&2
-        exit 1
-    fi
+    cp "$tmp/dump.txt" "$SRC/Brewfile"
 fi
 
 # ------------------------------------------------------------------
