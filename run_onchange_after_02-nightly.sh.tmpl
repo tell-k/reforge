@@ -1,8 +1,0 @@
-#!/bin/bash
-set -u
-
-# nightly.conf hash: {{ include "nightly.conf" | sha256sum }}
-# nightly.sh hash: {{ include "nightly.sh" | sha256sum }}
-
-# Registers the nightly job when nightly.conf turns it on, and unregisters it otherwise
-"{{ .chezmoi.sourceDir }}/nightly.sh" sync

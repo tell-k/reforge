@@ -23,7 +23,7 @@ Then pick the case:
 |---|---|---|
 | A. First capture | No `Brewfile` in the repository | Continue with step 2 |
 | B. New Mac | `Brewfile` exists, and `make verify` reports many things missing or Homebrew is not installed | Follow the `reforge-apply` skill, then go to step 7 |
-| C. Already set up | `Brewfile` exists and `make verify` passes or nearly passes | Follow the `reforge-check` skill, then go to step 6 if `./nightly.sh status` says the job is off, otherwise to step 7 |
+| C. Already set up | `Brewfile` exists and `make verify` passes or nearly passes | Follow the `reforge-check` skill, then go to step 6 if `./scripts/nightly.sh status` says the job is off, otherwise to step 7 |
 
 If you can't tell, ask the user which Mac this is.
 
@@ -44,7 +44,7 @@ Do not go on to step 3 while `origin` is public or unconfirmed, unless the user 
 
 ## 3. Capture
 
-Follow every step of the `reforge-capture` skill: run `./capture.sh`, deal with possible secrets first, review the apps installed by hand, then look for what the script doesn't cover and add scripts for what the user wants to carry over.
+Follow every step of the `reforge-capture` skill: run `./scripts/capture.sh`, deal with possible secrets first, review the apps installed by hand, then look for what the script doesn't cover and add scripts for what the user wants to carry over.
 
 ## 4. Commit and push
 
@@ -60,13 +60,13 @@ Run `make verify`. On the Mac that was just captured it should pass. If it doesn
 
 The repository ships an optional nightly job (`nightly.sh`). It is off until the user turns it on. Always ask; never turn it on without an answer.
 
-Explain what it does: every night it runs `brew update`, `brew upgrade --formula` and `brew cleanup`, then `chezmoi doctor` and `./verify.sh`, writes `~/Library/Logs/reforge-nightly.log`, and shows a macOS notification when a check fails. Then ask these three questions:
+Explain what it does: every night it runs `brew update`, `brew upgrade --formula` and `brew cleanup`, then `chezmoi doctor` and `./scripts/verify.sh`, writes `~/Library/Logs/reforge-nightly.log`, and shows a macOS notification when a check fails. Then ask these three questions:
 
 1. Turn it on? (default: no)
 2. At what time? (default: 04:00. The Mac must be awake then, so suggest a time when it usually is)
 3. Upgrade Homebrew packages as part of it, or only run the checks? (default: upgrade)
 
-If the answer to the first question is yes, run `./nightly.sh enable HH:MM` (add `--no-upgrade` for checks only), confirm with `./nightly.sh status`, and commit the changed `nightly.conf` with the user's agreement so that other Macs provisioned from the repository get the same job. If the answer is no, leave it off and mention that `./nightly.sh enable` turns it on later.
+If the answer to the first question is yes, run `./scripts/nightly.sh enable HH:MM` (add `--no-upgrade` for checks only), confirm with `./scripts/nightly.sh status`, and commit the changed `nightly.conf` with the user's agreement so that other Macs provisioned from the repository get the same job. If the answer is no, leave it off and mention that `./scripts/nightly.sh enable` turns it on later.
 
 ## 7. Report and propose next steps
 
@@ -76,7 +76,7 @@ Finish with a short report: what was captured or applied, what is left for the u
 - **Carry over more**: language version managers and their versions, globally installed packages, jobs in `~/Library/LaunchAgents`, macOS settings changed by hand. Each becomes a `run_onchange_` script.
 - **Move secrets separately**: SSH keys, tokens and credentials are not in the repository. Suggest a password manager or a direct copy between the Macs.
 - **Keep it current**: after installing or changing something, say "reflect what I installed in reforge" (the `reforge-capture` skill). To see drift without changing anything, say "check reforge for drift" (the `reforge-check` skill).
-- **The nightly job**: if it is off, remind the user that `./nightly.sh enable HH:MM` turns it on. If it is on, tell them where the log is and that `./nightly.sh disable` turns it off.
+- **The nightly job**: if it is off, remind the user that `./scripts/nightly.sh enable HH:MM` turns it on. If it is on, tell them where the log is and that `./scripts/nightly.sh disable` turns it off.
 - **On the new Mac**: clone the private repository, open the agent there and say "set up this Mac" (the `reforge-apply` skill).
 - **Get template updates**: add the template as a remote if it is missing (`git remote add upstream https://github.com/tell-k/reforge.git`), then `git fetch upstream && git merge upstream/main`. A repository created with "Use this template" shares no history with the template, so the first merge needs `--allow-unrelated-histories` and may need conflicts resolved by hand.
 

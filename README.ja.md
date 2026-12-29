@@ -94,7 +94,7 @@ make capture
 | ファイル | 中身 |
 |---|---|
 | `Brewfile` | Homebrew で入れたもの（formula、cask、App Store のアプリ、VS Code の拡張など）。手で入れたアプリのうち同じ名前の cask があるものは、末尾にコメントで足される |
-| `dot_*` など | `dotfiles.list` に書いた設定ファイルのうち、実在するもの |
+| `home/dot_*` など | `dotfiles.list` に書いた設定ファイルのうち、実在するもの |
 | `ghq.dump` | [ghq](https://github.com/x-motemen/ghq) で管理しているリポジトリの URL（ghq があるときだけ） |
 | `CAPTURE.md` | 調べた結果のまとめ。手で入れたアプリ、取り込まなかった dotfiles、秘密情報らしき行の場所 |
 
@@ -124,13 +124,13 @@ make verify      # 入ったかを確かめる
 毎晩、Mac を最新にしてチェックさせることができる。既定では無効。`reforge-setup` が、有効にするか、何時に動かすかを聞く。自分で有効にすることもできる。
 
 ```bash
-./nightly.sh enable 04:00               # 毎晩 4:00 に Homebrew のパッケージを更新してからチェックする
-./nightly.sh enable 04:00 --no-upgrade  # チェックだけ行う
-./nightly.sh status
-./nightly.sh disable
+./scripts/nightly.sh enable 04:00               # 毎晩 4:00 に Homebrew のパッケージを更新してからチェックする
+./scripts/nightly.sh enable 04:00 --no-upgrade  # チェックだけ行う
+./scripts/nightly.sh status
+./scripts/nightly.sh disable
 ```
 
-ジョブは毎晩、`brew update`、`brew upgrade --formula`、`brew cleanup` を実行し（`--no-upgrade` のときは省く）、続けて `chezmoi doctor` と `./verify.sh` を実行する。出力は `~/Library/Logs/reforge-nightly.log` に書かれ、チェックが失敗すると macOS の通知が出る。その時刻に Mac が起きている必要がある。
+ジョブは毎晩、`brew update`、`brew upgrade --formula`、`brew cleanup` を実行し（`--no-upgrade` のときは省く）、続けて `chezmoi doctor` と `./scripts/verify.sh` を実行する。出力は `~/Library/Logs/reforge-nightly.log` に書かれ、チェックが失敗すると macOS の通知が出る。その時刻に Mac が起きている必要がある。
 
 設定は `nightly.conf` に保存される。コミットしておくと、このリポジトリから環境を作るどの Mac にも、`make apply` で同じジョブが登録される。
 
@@ -178,11 +178,11 @@ Homebrew で入れるものは Brewfile、設定ファイルは dotfiles が受�
 
 #### 手で書く
 
-スクリプトは chezmoi の `run_onchange_` スクリプトにする。`make apply` で初回に実行され、そのあとは中身が変わったときだけ実行される。
+スクリプトは chezmoi の `run_onchange_` スクリプトにして、`home/` ディレクトリに置く。`make apply` で初回に実行され、そのあとは中身が変わったときだけ実行される。
 
 ```
-run_onchange_before_NN-<名前>.sh.tmpl   設定ファイルを配置する前に実行
-run_onchange_after_NN-<名前>.sh.tmpl    設定ファイルを配置した後に実行
+home/run_onchange_before_NN-<名前>.sh.tmpl   設定ファイルを配置する前に実行
+home/run_onchange_after_NN-<名前>.sh.tmpl    設定ファイルを配置した後に実行
 ```
 
 | 使うもの | どういう処理か | 例 |
@@ -195,34 +195,49 @@ run_onchange_after_NN-<名前>.sh.tmpl    設定ファイルを配置した後�
 - 別のファイルが変わったときに実行し直したい場合は、既存のスクリプトと同じように、そのファイルのハッシュをコメントに埋め込む。
 
 ```bash
-# Brewfile hash: {{ include "Brewfile" | sha256sum }}
+{{ $root := dir .chezmoi.sourceDir -}}
+# Brewfile hash: {{ include (joinPath $root "Brewfile") | sha256sum }}
 ```
+
+`$root` はリポジトリの一番上を指す。`home/` の中のファイルは、名前だけで include できる。
 
 `make apply` の前に、`make diff` で何が実行されるかを確かめる。
 
 ## ファイル構成
 
 ```
-capture.sh       いまの Mac を調べて書き出す
-bootstrap.sh     新しい Mac で最初に 1 回実行する
-verify.sh        リポジトリの内容どおりになっているかを確かめる
-nightly.sh       任意の夜間ジョブ（設定は nightly.conf）
-dotfiles.list    取り込む設定ファイルの一覧
-Makefile         上のスクリプトと chezmoi のショートカット
+README.md, README.ja.md, LICENSE, AGENTS.md, Makefile
 
-run_onchange_before_01-brew-bundle.sh.tmpl    brew bundle（Brewfile が変わったとき）
-run_onchange_after_01-import-repos.sh.tmpl    ghq import（ghq.dump が変わったとき）
-run_onchange_after_02-nightly.sh.tmpl         夜間ジョブの登録と解除（nightly.conf が変わったとき）
-.chezmoi.toml.tmpl    chezmoi の設定（このリポジトリの場所を記録する）
-.chezmoiignore        ホームディレクトリに配置しないファイル
+Brewfile         Homebrew で入れるもの                         capture が書き出す
+ghq.dump         リポジトリの一覧                              capture が書き出す
+CAPTURE.md       前回の capture の結果                         capture が書き出す
+dotfiles.list    取り込む設定ファイルの一覧                    自分で編集する
+nightly.conf     任意の夜間ジョブの設定                        scripts/nightly.sh で変える
 
-.agents/skills/       AI エージェント向けの手順
-AGENTS.md             skill に対応していないエージェント向けの案内
+scripts/         道具
+  capture.sh       いまの Mac を調べて、上のファイルを書き出す
+  bootstrap.sh     環境を作る Mac で最初に 1 回実行する
+  verify.sh        リポジトリの内容どおりになっているかを確かめる
+  nightly.sh       任意の夜間ジョブ
+
+home/            chezmoi がホームディレクトリに適用するもの
+  dot_* など       設定ファイル。capture が書き出す
+  run_onchange_before_01-brew-bundle.sh.tmpl    brew bundle（Brewfile が変わったとき）
+  run_onchange_after_01-import-repos.sh.tmpl    ghq import（ghq.dump が変わったとき）
+  run_onchange_after_02-nightly.sh.tmpl         夜間ジョブの登録と解除（nightly.conf が変わったとき）
+  .chezmoi.toml.tmpl                            chezmoi の設定（このリポジトリの場所を記録する）
+
+.chezmoiroot     chezmoi のソースが home/ であることを示す
+.agents/skills/  AI エージェント向けの手順（.claude/skills はここへのリンク）
 ```
 
 ## 経緯
 
 reforge の前身は [blister-pack](https://github.com/tell-k/blister-pack)。Ansible の playbook で Mac をプロビジョニングし、Serverspec で結果を確かめる雛形だった。考え方は記事「[Macの開発環境構築(Ansible + Serverspec + Travis CI)](https://qiita.com/tell-k/items/a449f60ad3494fda00fa)」にまとめてある。reforge は同じことを Brewfile、chezmoi、シェルスクリプトで行い、いまの Mac を調べる手順とエージェント向けの skill を加えた。
+
+## 作者
+
+tell-k \<ffk2005 at gmail.com\>
 
 ## ライセンス
 

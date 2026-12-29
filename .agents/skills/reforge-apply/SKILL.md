@@ -11,13 +11,13 @@ Reply in the language the user writes in.
 
 ## Steps
 
-1. Run `./bootstrap.sh`. It installs Homebrew and chezmoi and registers this repository as the chezmoi source. Installing Homebrew asks for the administrator password: when it does, ask the user to run the script in their own terminal.
+1. Run `./scripts/bootstrap.sh`. It installs Homebrew and chezmoi and registers this repository as the chezmoi source. Installing Homebrew asks for the administrator password: when it does, ask the user to run the script in their own terminal.
 2. Run `make diff` and check which files will be placed and which scripts will run. Show the user any change that overwrites a file that already exists, and get their agreement.
 3. Run `make apply`. `brew bundle` takes a long time. A failure in one item doesn't stop the rest, so wait until the end.
 4. Run `make verify` and look into anything that failed.
    - Try each formula or cask that didn't install with `brew install <name>` and find the cause. If it can't be installed on this CPU or macOS version, propose a replacement.
    - For repositories that couldn't be cloned, check authentication (`gh auth login`, SSH keys).
-5. Run `./nightly.sh status`. If `nightly.conf` turns the nightly job on, `make apply` has registered it on this Mac: tell the user it will run and at what time. If they don't want it on this Mac, `./nightly.sh disable` turns it off (this changes `nightly.conf` for every Mac).
+5. Run `./scripts/nightly.sh status`. If `nightly.conf` turns the nightly job on, `make apply` has registered it on this Mac: tell the user it will run and at what time. If they don't want it on this Mac, `./scripts/nightly.sh disable` turns it off (this changes `nightly.conf` for every Mac).
 6. Report what is left: the apps under "Apps installed by hand" in `CAPTURE.md`, and anything that needs doing by hand (signing in, licences, moving SSH keys, accessibility permissions and so on).
 
 ## Next steps to propose
