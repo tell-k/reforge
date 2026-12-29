@@ -158,6 +158,9 @@ fi
 # 5. Lines that look like secrets (locations only, never the values)
 # ------------------------------------------------------------------
 say "Looking for lines that look like secrets"
+# Scans exactly what capture writes or what you edit: everything under home/ and the
+# top-level data files. Nothing is excluded by name, so a captured directory that
+# happens to be called scripts or .agents is scanned too.
 grep -rnIiE \
     -e '(token|secret|passw(or)?d|api[_-]?key|access[_-]?key)[a-z0-9_]*["'"'"']?[[:space:]]*[=:]' \
     -e '-----BEGIN [A-Z ]*PRIVATE KEY-----' \
@@ -168,10 +171,7 @@ grep -rnIiE \
     -e 'https?://[^/[:space:]]+@' \
     -e 'AKIA[0-9A-Z]{16}' \
     -e 'sk-[A-Za-z0-9_-]{20,}' \
-    --exclude-dir=.git --exclude-dir=.claude --exclude-dir=.agents --exclude-dir=scripts \
-    --exclude=README.md --exclude=README.ja.md --exclude=AGENTS.md \
-    --exclude=CAPTURE.md --exclude=LICENSE \
-    "$SRC" 2>/dev/null |
+    "$SRC/home" "$SRC/Brewfile" "$SRC/ghq.dump" "$SRC/dotfiles.list" "$SRC/nightly.conf" 2>/dev/null |
     sed "s|^$SRC/||" | cut -d: -f1,2 > "$tmp/secrets.txt"
 
 # ------------------------------------------------------------------
