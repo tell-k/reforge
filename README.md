@@ -6,6 +6,8 @@ A template for moving your Mac setup to another Mac. It inspects the Mac you use
 
 You don't need a dotfiles repository. If you don't have one, your config files are stored directly in this repository.
 
+It is made to be driven by a coding agent (Claude Code, Codex CLI, GitHub Copilot CLI, Antigravity CLI, Kiro CLI): ask the agent to set it up, and the bundled skills do the rest. You can also run every step by hand.
+
 ## Requirements
 
 - macOS
@@ -33,7 +35,28 @@ claude        # or codex, copilot, and so on
 
 The `reforge-setup` skill takes it from there. It checks that the repository is private, inspects the Mac, reviews the result with you, commits and pushes when you agree, and then proposes what to do next. On a new Mac, clone your private repository and ask the same thing: it applies your setup instead.
 
+## Skills for AI agents
+
+The scripts in this repository (`capture.sh` and the others, described under "Usage by hand") only do what can be done mechanically. Questions like "is this cask really the same app?", "which language version manager do I use?" or "how do I carry over my own background jobs?" need judgment, so the steps for them are provided as skills for coding agents.
+
+| Skill | What it does | Example request |
+|---|---|---|
+| `reforge-setup` | First-time setup: makes the repository private, then captures (or applies, on a new Mac), and proposes next steps | "Set up reforge" |
+| `reforge-capture` | Inspects the Mac and updates the repository. Also looks at what `capture.sh` doesn't, and writes the scripts you need | "Inspect this Mac and get it ready to migrate" |
+| `reforge-apply` | Applies the repository on a new Mac and investigates failures | "Set up this Mac" |
+| `reforge-check` | Reports the differences between the Mac and the repository. Changes nothing | "Check for drift" |
+
+The skills live in `.agents/skills/`. They are written in English, and tell the agent to reply in the language you write in.
+
+| Tool | Where it reads skills from |
+|---|---|
+| Codex CLI, GitHub Copilot CLI, Antigravity CLI, Kiro CLI | `.agents/skills/` |
+| Claude Code | `.claude/skills/` (a symlink to `.agents/skills/`) |
+| Tools without skill support | `AGENTS.md`, which points to the same steps |
+
 ## Usage by hand
+
+If you use a coding agent, you don't need this section: the skills above do all of it. These are the same steps, done by hand.
 
 ### 0. Create your own repository
 
@@ -84,25 +107,6 @@ make verify      # check that everything is in place
 1. `brew bundle` installs what the Brewfile lists
 2. Config files are placed in your home directory
 3. `ghq import` clones your repositories
-
-## Skills for AI agents
-
-`capture.sh` only looks at what can be found mechanically. Questions like "is this cask really the same app?", "which language version manager do I use?" or "how do I carry over my own background jobs?" need judgment, so the steps for them are provided as skills for coding agents.
-
-| Skill | What it does | Example request |
-|---|---|---|
-| `reforge-setup` | First-time setup: makes the repository private, then captures (or applies, on a new Mac), and proposes next steps | "Set up reforge" |
-| `reforge-capture` | Inspects the Mac and updates the repository. Also looks at what `capture.sh` doesn't, and writes the scripts you need | "Inspect this Mac and get it ready to migrate" |
-| `reforge-apply` | Applies the repository on a new Mac and investigates failures | "Set up this Mac" |
-| `reforge-check` | Reports the differences between the Mac and the repository. Changes nothing | "Check for drift" |
-
-The skills live in `.agents/skills/`. They are written in English, and tell the agent to reply in the language you write in.
-
-| Tool | Where it reads skills from |
-|---|---|
-| Codex CLI, GitHub Copilot CLI, Antigravity CLI, Kiro CLI | `.agents/skills/` |
-| Claude Code | `.claude/skills/` (a symlink to `.agents/skills/`) |
-| Tools without skill support | `AGENTS.md`, which points to the same steps |
 
 ## What is not carried over
 
