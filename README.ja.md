@@ -1,6 +1,6 @@
 # reforge
 
-![reforge: 鋳型に収まったロボット](docs/img/hero.svg)
+![reforge: 鋳型で鋳造されるロボット](docs/img/hero.svg)
 
 [English](README.md) | 日本語
 
