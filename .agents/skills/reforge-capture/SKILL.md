@@ -1,32 +1,46 @@
 ---
 name: reforge-capture
-description: いまの Mac の状態を調べて、このリポジトリ（Brewfile、dotfiles、ghq.dump、追加スクリプト）に反映する。「Mac の状態を調べて」「引っ越しの準備をして」「新しく入れたものを反映して」「Brewfile を更新して」のときに使う。
+description: Inspect this Mac and update the repository (Brewfile, dotfiles, ghq.dump, extra scripts) so that another Mac can be set up the same way. Use when the user says "inspect this Mac", "get ready to migrate", "reflect what I installed", "update the Brewfile", or "Mac の状態を調べて".
 ---
 
 # reforge-capture
 
-いまの Mac を調べ、別の Mac で同じ状態を作れるように、このリポジトリを更新する。
-Mac の側は変更しない。変更するのはこのリポジトリのファイルだけ。
+Inspect the Mac in use and update this repository so that the same setup can be built on another Mac.
+The Mac is not changed. Only files in this repository are.
 
-## 手順
+Reply in the language the user writes in.
 
-1. `./capture.sh` を実行する。Brewfile、dotfiles、ghq.dump、CAPTURE.md が書き出される。
-2. `CAPTURE.md` と `git diff`（初回は `git status`）を読み、次の順に片付ける。判断が要るものは、ユーザーに聞いてから変える。
-   - **秘密情報らしき行**: 最初に見る。該当行を読み、本物ならその行を消すか、ファイルを `chezmoi --source . forget` で外して `dotfiles.list` からも消す。値を会話に出さない。
-   - **手で入れたアプリ**: Brewfile 末尾のコメントになっている cask の候補を、`brew info --cask <名前>` で同じアプリか確かめる。合っていれば `#` を外す。cask が見つからなかったアプリは `brew search --cask <語>` で別名を探す。
-   - **Brewfile の整理**: もう使っていないものをユーザーに聞いて消す。Brewfile から消すだけで、Mac からはアンインストールしない。
-   - **シンボリックリンクの dotfiles**: リンク先の仕組み（dotfiles リポジトリなど）を新しい Mac でどう入れるかを決める。リポジトリなら clone して適用するスクリプトを足す。
-3. `capture.sh` が見ないものを調べる。見つけたものを一覧にしてユーザーに見せ、引き継ぐと言われたものだけ反映する。
-   - `dotfiles.list` に無い設定: `ls -A ~` と `ls ~/.config` を見て、引き継ぐものを `dotfiles.list` に足し、`./capture.sh` をもう一度実行する。
-   - 言語のバージョン管理（mise、asdf、rbenv、nodenv、pyenv、nvm、volta、rustup など）と、いま入っているバージョン。
-   - brew 以外で入れたコマンド: `npm ls -g --depth=0`、`pipx list`、`uv tool list`、`cargo install --list`、`gem list` など、その Mac にあるものだけ。
-   - `~/Library/LaunchAgents` にある自作の常駐処理。
-   - 手で変えた macOS の設定（Dock、キーリピート、Finder など）。`defaults read` で値を確かめる。
-4. 3 で引き継ぐと決めたものは、`run_onchange_before_NN-<名前>.sh.tmpl`（brew bundle の前後に走らせるもの）か `run_onchange_after_NN-<名前>.sh.tmpl`（dotfiles の配置後に走らせるもの）として書く。既存の 2 つのスクリプトの書き方に合わせる。何度実行しても同じ結果になるように書く。
-5. 最後に `git status` と `git diff --stat` を見せ、何を足したか、新しい Mac で手作業が残るものは何かを報告する。コミットと push は、ユーザーに頼まれたときだけする。
+## Steps
 
-## 守ること
+1. Run `./capture.sh`. It writes `Brewfile`, the dotfiles, `ghq.dump` and `CAPTURE.md`.
+2. Read `CAPTURE.md` and `git diff` (`git status` the first time) and work through them in this order. Ask the user before changing anything that needs a decision.
+   - **A public remote**: if `CAPTURE.md` says `origin` is public, stop and follow step 2 of the `reforge-setup` skill before anything else.
+   - **Lines that look like secrets**: look at these first. If a line holds a real secret, delete the line, or remove the file with `chezmoi --source . forget` and take it out of `dotfiles.list`. Never print the value in the conversation.
+   - **Dotfiles that were not captured**: chezmoi refused them because of a possible secret. Don't open them or rerun the command to see why: ask the user to look at the file themselves and move the secret into a separate file. If `CAPTURE.md` says an earlier copy is still in the repository, tell the user the three steps listed there.
+   - **Apps installed by hand**: for each cask candidate commented out at the end of the `Brewfile`, check with `brew info --cask <name>` that it is the same app, and remove the `#` if so. For apps with no cask, try `brew search --cask <word>` for another name.
+   - **Tidying the Brewfile**: ask the user what they no longer use and remove those lines. Only remove them from the `Brewfile`: don't uninstall anything from the Mac.
+   - **Dotfiles that are symbolic links**: decide how whatever manages the link target (a dotfiles repository, for example) gets onto the new Mac. If it is a repository, add a script that clones and applies it.
+3. Look at what `capture.sh` doesn't cover. Show the user what you found and reflect only what they want carried over.
+   - Config files that aren't in `dotfiles.list`: look at `ls -A ~` and `ls ~/.config`, add what should be carried over to `dotfiles.list`, and run `./capture.sh` again.
+   - Language version managers (mise, asdf, rbenv, nodenv, pyenv, nvm, volta, rustup and so on) and the versions installed now.
+   - Commands installed outside brew: `npm ls -g --depth=0`, `pipx list`, `uv tool list`, `cargo install --list`, `gem list` and so on, for the tools this Mac has.
+   - The user's own background jobs in `~/Library/LaunchAgents`.
+   - macOS settings changed by hand (Dock, key repeat, Finder and so on). Check the values with `defaults read`.
+4. Write what was chosen in step 3 as `run_onchange_before_NN-<name>.sh.tmpl` (runs before config files are placed) or `run_onchange_after_NN-<name>.sh.tmpl` (runs after). Follow the style of the two existing scripts. Write them so that running them twice gives the same result.
+5. Show `git status` and `git diff --stat`, and report what was added and what will still need doing by hand on the new Mac. Commit and push only when the user asks, and never to a public repository.
 
-- 秘密情報（トークン、鍵、パスワード、`.env`、`~/.ssh` の鍵、`~/.aws/credentials` など）をリポジトリに入れない。
-- リモートが公開リポジトリのときは、push の前にユーザーに知らせる。Brewfile と ghq.dump には、使っているソフトと非公開リポジトリの名前が載る。
-- `capture.sh` は Brewfile、ghq.dump、CAPTURE.md を毎回書き直す。手で直した Brewfile の差分は、実行後に `git diff Brewfile` で確かめ、消えた手直しを戻す。
+## Next steps to propose
+
+End the report with the ones that apply. Do them only when asked.
+
+- Commit and push to the private repository.
+- Run `make verify` to confirm the repository matches this Mac.
+- Things found in step 3 that the user hasn't decided on yet.
+- How to move secrets (SSH keys, tokens) to the new Mac, since they are not in the repository.
+- On the new Mac: clone the repository and say "set up this Mac" (the `reforge-apply` skill).
+
+## Rules
+
+- Never put secrets in the repository: tokens, keys, passwords, `.env` files, the keys in `~/.ssh`, `~/.aws/credentials` and the like.
+- `capture.sh` rewrites `Brewfile`, `ghq.dump` and `CAPTURE.md` every time. After a run, check `git diff Brewfile` and restore any hand edits that were lost.
+- Shell scripts must work with the bash 3.2 that ships with macOS.

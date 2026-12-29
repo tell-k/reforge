@@ -1,0 +1,75 @@
+---
+name: reforge-setup
+description: First-time setup of reforge. Works out whether this Mac is the one to capture or a new Mac to set up, makes sure the repository is private, runs the capture or the apply, and proposes next steps. Use when the user says "set up reforge", "initialize reforge", "get started with reforge", or "reforge の初期設定をして".
+---
+
+# reforge-setup
+
+The entry point. Take the user from a fresh clone to a working setup in one go, then tell them what to do next.
+
+Reply in the language the user writes in.
+
+## 1. Find out where things stand
+
+Run these and read the results before changing anything.
+
+- `git remote -v` and `git status --short`
+- `gh repo view --json nameWithOwner,visibility,isFork` (skip if `gh` is missing or not signed in)
+- `ls Brewfile ghq.dump CAPTURE.md 2>/dev/null`
+
+Then pick the case:
+
+| Case | How to tell | What to do |
+|---|---|---|
+| A. First capture | No `Brewfile` in the repository | Continue with step 2 |
+| B. New Mac | `Brewfile` exists, and `make verify` reports many things missing or Homebrew is not installed | Follow the `reforge-apply` skill, then go to step 6 |
+| C. Already set up | `Brewfile` exists and `make verify` passes or nearly passes | Follow the `reforge-check` skill, then go to step 6 |
+
+If you can't tell, ask the user which Mac this is.
+
+## 2. Make the repository private (case A)
+
+The captured files list the software the user runs and the names of their private repositories. They must never reach a public repository. A fork of a public repository is public, and so is the template itself.
+
+- If `origin` is private, continue.
+- If `origin` is public, or there is no `origin`, tell the user why this matters and, with their agreement:
+  1. `git remote rename origin upstream` (keeps the template available for updates)
+  2. Ask for a repository name (suggest `reforge-private`), then `gh repo create <name> --private --source=. --remote=origin`
+  3. Confirm with `gh repo view --json visibility` that it is `PRIVATE`
+- If `gh` is not available, ask the user to create an empty private repository on their git host and give you the URL, then `git remote rename origin upstream` and `git remote add origin <URL>`.
+- If the user doesn't want a remote yet, continue locally, and don't push anything.
+
+Do not go on to step 3 while `origin` is public.
+
+## 3. Capture
+
+Follow every step of the `reforge-capture` skill: run `./capture.sh`, deal with possible secrets first, review the apps installed by hand, then look for what the script doesn't cover and add scripts for what the user wants to carry over.
+
+## 4. Commit and push
+
+1. Show `git status --short` and a short summary of what will be committed.
+2. Check once more that `CAPTURE.md` lists no unresolved line under "Lines that look like secrets".
+3. When the user agrees, commit and `git push -u origin HEAD`. Check the visibility of `origin` again right before pushing.
+
+## 5. Verify
+
+Run `make verify`. On the Mac that was just captured it should pass. If it doesn't, find out why and fix the repository, not the Mac.
+
+## 6. Report and propose next steps
+
+Finish with a short report: what was captured or applied, what is left for the user to do by hand, and the next steps below that apply to them. Offer to do each one, and do it only when asked.
+
+- **Finish the app list**: cask candidates still commented out in the `Brewfile`, and apps with no cask.
+- **Carry over more**: language version managers and their versions, globally installed packages, jobs in `~/Library/LaunchAgents`, macOS settings changed by hand. Each becomes a `run_onchange_` script.
+- **Move secrets separately**: SSH keys, tokens and credentials are not in the repository. Suggest a password manager or a direct copy between the Macs.
+- **Keep it current**: after installing or changing something, say "reflect what I installed in reforge" (the `reforge-capture` skill). To see drift without changing anything, say "check reforge for drift" (the `reforge-check` skill).
+- **Automate**: a scheduled job (launchd) that runs `brew update && brew upgrade` at night, or one that runs `./verify.sh` and notifies on failure.
+- **On the new Mac**: clone the private repository, open the agent there and say "set up this Mac" (the `reforge-apply` skill).
+- **Get template updates**: `git fetch upstream && git merge upstream/main`.
+
+## Rules
+
+- Never commit or push captured files to a public repository.
+- Never print the value of a secret in the conversation.
+- Commit and push only when the user agrees.
+- Don't run commands that need sudo. Give them to the user to run.

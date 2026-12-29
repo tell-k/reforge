@@ -14,16 +14,36 @@ You don't need a dotfiles repository. If you don't have one, your config files a
 
 The Brewfile and the repository list contain the names of the software you use and of your private repositories. Don't push them to a public repository.
 
-## Usage
+> [!WARNING]
+> Don't push your captured files to a fork. A fork of a public repository is public, and so is anything you push to it. Keep your copy in a private repository, as described below.
 
-### 0. Create your own repository
+## Quick start with an AI agent
 
-Copy this template and point it at a private remote.
+Clone this repository, open your coding agent in it, and ask it to set up reforge.
 
 ```bash
 git clone https://github.com/tell-k/reforge.git ~/reforge
 cd ~/reforge
-git remote set-url origin <URL of your private repository>
+claude        # or codex, copilot, and so on
+```
+
+```
+> Set up reforge
+```
+
+The `reforge-setup` skill takes it from there. It creates a private repository for you and points `origin` at it, inspects the Mac, reviews the result with you, commits and pushes when you agree, and then proposes what to do next. On a new Mac, clone your private repository and ask the same thing: it applies your setup instead.
+
+## Usage by hand
+
+### 0. Create your own repository
+
+Clone this template and point `origin` at a private repository of your own. The template stays available as `upstream`.
+
+```bash
+git clone https://github.com/tell-k/reforge.git ~/reforge
+cd ~/reforge
+git remote rename origin upstream
+gh repo create reforge-private --private --source=. --remote=origin
 ```
 
 ### 1. Capture the Mac you use now
@@ -60,17 +80,18 @@ make verify      # check that everything is in place
 2. Config files are placed in your home directory
 3. `ghq import` clones your repositories
 
-## Let an AI agent do it
+## Skills for AI agents
 
 `capture.sh` only looks at what can be found mechanically. Questions like "is this cask really the same app?", "which language version manager do I use?" or "how do I carry over my own background jobs?" need judgment, so the steps for them are provided as skills for coding agents.
 
 | Skill | What it does | Example request |
 |---|---|---|
+| `reforge-setup` | First-time setup: makes the repository private, then captures (or applies, on a new Mac), and proposes next steps | "Set up reforge" |
 | `reforge-capture` | Inspects the Mac and updates the repository. Also looks at what `capture.sh` doesn't, and writes the scripts you need | "Inspect this Mac and get it ready to migrate" |
 | `reforge-apply` | Applies the repository on a new Mac and investigates failures | "Set up this Mac" |
 | `reforge-check` | Reports the differences between the Mac and the repository. Changes nothing | "Check for drift" |
 
-The skills live in `.agents/skills/`. They are written in Japanese.
+The skills live in `.agents/skills/`. They are written in English, and tell the agent to reply in the language you write in.
 
 | Tool | Where it reads skills from |
 |---|---|
@@ -127,3 +148,7 @@ run_onchange_after_01-import-repos.sh.tmpl    ghq import (when ghq.dump changes)
 .agents/skills/       steps for AI agents
 AGENTS.md             pointers for agents without skill support
 ```
+
+## License
+
+[MIT](LICENSE)

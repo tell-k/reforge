@@ -1,21 +1,24 @@
-# このリポジトリについて
+# About this repository
 
-Mac の環境を別の Mac に引っ越すためのリポジトリ。Homebrew の Brewfile と chezmoi で構成する。
-全体の説明は `README.md` にある。
+A repository for moving a Mac setup to another Mac, built on a Homebrew Brewfile and chezmoi.
+`README.md` explains the whole thing.
 
-## 作業の手順
+## How to do the work
 
-次の作業を頼まれたら、対応するファイルを読み、その手順に従う。
+When asked for one of the following, read the file and follow its steps.
 
-| 頼まれること | 読むファイル |
+| Request | File to read |
 |---|---|
-| いまの Mac を調べてリポジトリに反映する | `.agents/skills/reforge-capture/SKILL.md` |
-| リポジトリの内容を新しい Mac に適用する | `.agents/skills/reforge-apply/SKILL.md` |
-| Mac とリポジトリのズレを調べる | `.agents/skills/reforge-check/SKILL.md` |
+| Set up reforge for the first time ("set up reforge") | `.agents/skills/reforge-setup/SKILL.md` |
+| Inspect this Mac and update the repository | `.agents/skills/reforge-capture/SKILL.md` |
+| Apply the repository to a new Mac | `.agents/skills/reforge-apply/SKILL.md` |
+| Check for differences between the Mac and the repository | `.agents/skills/reforge-check/SKILL.md` |
 
-## 守ること
+## Rules
 
-- 秘密情報（トークン、鍵、パスワード）をリポジトリに入れない。値を会話に出さない。
-- コミットと push は、頼まれたときだけする。
-- sudo が要る操作は実行せず、コマンドをユーザーに渡す。
-- シェルスクリプトは macOS 標準の bash 3.2 で動くように書く。
+- Never put secrets (tokens, keys, passwords) in the repository, and never print their values in the conversation.
+- Never commit or push the captured files (`Brewfile`, `ghq.dump`, `CAPTURE.md`, dotfiles) to a public repository. A fork of a public repository is public.
+- Commit and push only when asked.
+- Don't run commands that need sudo. Give them to the user to run.
+- Shell scripts must work with the bash 3.2 that ships with macOS.
+- Reply in the language the user writes in.

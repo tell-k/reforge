@@ -1,7 +1,7 @@
 #!/bin/bash
-# bootstrap.sh - 新しい Mac で最初に 1 回だけ実行する
-#   Homebrew と chezmoi を入れ、このリポジトリを chezmoi のソースとして登録する。
-#   ここでは何も適用しない。適用は make diff で中身を見てから make apply で行う。
+# bootstrap.sh - run once on a new Mac
+#   Installs Homebrew and chezmoi, and registers this repository as the chezmoi source.
+#   Nothing is applied here. Look at the changes with make diff, then run make apply.
 set -eu
 
 cd "$(dirname "$0")"
@@ -16,21 +16,21 @@ load_brew() {
 
 load_brew
 if ! command -v brew >/dev/null; then
-    echo "==> Homebrew を入れる"
+    echo "==> Installing Homebrew"
     /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
     load_brew
 fi
 
 if ! command -v chezmoi >/dev/null; then
-    echo "==> chezmoi を入れる"
+    echo "==> Installing chezmoi"
     brew install chezmoi
 fi
 
-echo "==> chezmoi にこのリポジトリを登録する"
+echo "==> Registering this repository with chezmoi"
 chezmoi init --source="$PWD"
 
 echo ""
-echo "準備ができた。次の順に進める:"
-echo "  make diff     何が変わるかを見る"
-echo "  make apply    適用する（brew bundle、dotfiles の配置、リポジトリの clone）"
-echo "  make verify   入ったかを確かめる"
+echo "Ready. Continue in this order:"
+echo "  make diff     see what will change"
+echo "  make apply    apply (brew bundle, place the dotfiles, clone the repositories)"
+echo "  make verify   check that everything is in place"

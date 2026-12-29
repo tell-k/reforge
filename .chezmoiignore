@@ -1,6 +1,7 @@
-# リポジトリには置くが、ホームディレクトリには配置しないファイル
+# Files that are kept in the repository but not placed in the home directory
 README.md
 README.ja.md
+LICENSE
 AGENTS.md
 CAPTURE.md
 Makefile

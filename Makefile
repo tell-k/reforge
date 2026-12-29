@@ -1,19 +1,19 @@
 .PHONY: help capture bootstrap diff apply verify
 
-help: ## このヘルプを表示
+help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
 
-capture: ## [いまの Mac] 状態を調べて Brewfile などを書き出す
+capture: ## [current Mac] Inspect the Mac and write the Brewfile and the other files
 	./capture.sh
 
-bootstrap: ## [新しい Mac] Homebrew と chezmoi を入れて、このリポジトリを登録する
+bootstrap: ## [new Mac] Install Homebrew and chezmoi, and register this repository
 	./bootstrap.sh
 
-diff: ## [新しい Mac] 適用すると何が変わるかを見る
+diff: ## [new Mac] See what applying will change
 	chezmoi --source "$(CURDIR)" diff
 
-apply: ## [新しい Mac] 適用する
+apply: ## [new Mac] Apply
 	chezmoi --source "$(CURDIR)" apply -v
 
-verify: ## リポジトリの内容どおりになっているかを確かめる
+verify: ## Check that the Mac matches the repository
 	./verify.sh
