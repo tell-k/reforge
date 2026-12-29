@@ -14,7 +14,7 @@ Reply in the language the user writes in.
 Run these and read the results before changing anything.
 
 - `git remote -v` and `git status --short`
-- `gh repo view --json nameWithOwner,visibility,isFork` (skip if `gh` is missing or not signed in)
+- `gh repo view "$(git remote get-url origin)" --json nameWithOwner,visibility,isFork` (always name `origin` explicitly: without an argument `gh` may answer for `upstream`)
 - `ls Brewfile ghq.dump CAPTURE.md 2>/dev/null`
 
 Then pick the case:
@@ -31,15 +31,16 @@ If you can't tell, ask the user which Mac this is.
 
 The captured files list the software the user runs and the names of their private repositories. They must never reach a public repository. A fork of a public repository is public, and so is the template itself.
 
-- If `origin` is private, continue.
+- If `origin` is confirmed private (`PRIVATE` or `INTERNAL`), continue.
+- If the visibility can't be confirmed (`gh` is missing or not signed in, or the host is not GitHub), treat it as not private: ask the user to check the repository settings and tell you, and don't push until they have.
 - If `origin` is public, or there is no `origin`, tell the user why this matters and, with their agreement:
   1. `git remote rename origin upstream` (keeps the template available for updates)
   2. Ask for a repository name (suggest `reforge-private`), then `gh repo create <name> --private --source=. --remote=origin`
-  3. Confirm with `gh repo view --json visibility` that it is `PRIVATE`
+  3. Confirm with `gh repo view "$(git remote get-url origin)" --json visibility` that it is `PRIVATE`
 - If `gh` is not available, ask the user to create an empty private repository on their git host and give you the URL, then `git remote rename origin upstream` and `git remote add origin <URL>`.
 - If the user doesn't want a remote yet, continue locally, and don't push anything.
 
-Do not go on to step 3 while `origin` is public.
+Do not go on to step 3 while `origin` is public or unconfirmed, unless the user has chosen to work without pushing.
 
 ## 3. Capture
 
@@ -49,7 +50,7 @@ Follow every step of the `reforge-capture` skill: run `./capture.sh`, deal with 
 
 1. Show `git status --short` and a short summary of what will be committed.
 2. Check once more that `CAPTURE.md` lists no unresolved line under "Lines that look like secrets".
-3. When the user agrees, commit and `git push -u origin HEAD`. Check the visibility of `origin` again right before pushing.
+3. When the user agrees, commit and `git push -u origin HEAD`. Check the visibility of `origin` again right before pushing, with the explicit command above. Push only when it is confirmed private.
 
 ## 5. Verify
 

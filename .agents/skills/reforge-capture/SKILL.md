@@ -14,7 +14,7 @@ Reply in the language the user writes in.
 
 1. Run `./capture.sh`. It writes `Brewfile`, the dotfiles, `ghq.dump` and `CAPTURE.md`.
 2. Read `CAPTURE.md` and `git diff` (`git status` the first time) and work through them in this order. Ask the user before changing anything that needs a decision.
-   - **A public remote**: if `CAPTURE.md` says `origin` is public, stop and follow step 2 of the `reforge-setup` skill before anything else.
+   - **A public or unverified remote**: if `CAPTURE.md` says `origin` is public or could not be verified as private, stop and follow step 2 of the `reforge-setup` skill before anything else.
    - **Lines that look like secrets**: look at these first. If a line holds a real secret, delete the line, or remove the file with `chezmoi --source . forget` and take it out of `dotfiles.list`. Never print the value in the conversation.
    - **Dotfiles that were not captured**: chezmoi refused them because of a possible secret. Don't open them or rerun the command to see why: ask the user to look at the file themselves and move the secret into a separate file. If `CAPTURE.md` says an earlier copy is still in the repository, tell the user the three steps listed there.
    - **Apps installed by hand**: for each cask candidate commented out at the end of the `Brewfile`, check with `brew info --cask <name>` that it is the same app, and remove the `#` if so. For apps with no cask, try `brew search --cask <word>` for another name.

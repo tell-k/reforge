@@ -35,10 +35,20 @@ if ! command -v chezmoi >/dev/null; then
     brew install chezmoi || exit 1
 fi
 
-# Is the remote a public repository? The files written below must not be pushed to one.
-visibility=""
-if command -v gh >/dev/null && git -C "$SRC" remote get-url origin >/dev/null 2>&1; then
-    visibility="$(cd "$SRC" && gh repo view --json visibility -q .visibility 2>/dev/null)"
+# Is origin a private repository? The files written below must not be pushed anywhere else.
+# origin is asked about explicitly: without an argument, gh may answer for another remote
+# (upstream, for example). Anything that is not known to be private is treated as unsafe.
+#   remote_state: none (no origin) | private | public | unknown (could not be verified)
+remote_state="none"
+origin_url="$(git -C "$SRC" remote get-url origin 2>/dev/null | sed -E 's#^(https?://)[^/]*@#\1#')"
+if [ -n "$origin_url" ]; then
+    remote_state="unknown"
+    if command -v gh >/dev/null; then
+        case "$(gh repo view "$origin_url" --json visibility -q .visibility 2>/dev/null)" in
+            PRIVATE|INTERNAL) remote_state="private" ;;
+            PUBLIC)           remote_state="public" ;;
+        esac
+    fi
 fi
 
 # ------------------------------------------------------------------
@@ -174,10 +184,20 @@ grep -E '^(Warning|Error)' "$tmp/dump.err" > "$tmp/dump.warn" 2>/dev/null
     echo ""
     echo "- Captured at: $(date '+%Y-%m-%d %H:%M')"
     echo "- macOS: $(sw_vers -productVersion) / $(uname -m)"
-    if [ "$visibility" = "PUBLIC" ]; then
-        echo ""
-        echo "**The remote \`origin\` is a public repository. Do not commit or push these files to it.** Create a private repository and point \`origin\` at it first (a fork of a public repository is public too)."
-    fi
+    case "$remote_state" in
+        public)
+            echo ""
+            echo "**The remote \`origin\` is a public repository. Do not commit or push these files to it.** Create a private repository and point \`origin\` at it first (a fork of a public repository is public too)."
+            ;;
+        unknown)
+            echo ""
+            echo "**Could not verify that the remote \`origin\` is private. Do not push until you have confirmed it yourself.** (This check needs the GitHub CLI, signed in, and a repository on GitHub. For other hosts, check the repository settings.)"
+            ;;
+        none)
+            echo ""
+            echo "There is no remote \`origin\` yet. When you add one, make sure it is a private repository."
+            ;;
+    esac
     echo ""
     echo "## Brewfile"
     echo ""
@@ -276,5 +296,8 @@ grep -E '^(Warning|Error)' "$tmp/dump.err" > "$tmp/dump.warn" 2>/dev/null
 
 say "Done. Read CAPTURE.md and check the result with git diff"
 [ -s "$tmp/secrets.txt" ] && warn "$(count_lines "$tmp/secrets.txt") lines look like secrets. See CAPTURE.md"
-[ "$visibility" = "PUBLIC" ] && warn "origin is a PUBLIC repository. Do not commit or push these files to it"
+case "$remote_state" in
+    public)  warn "origin is a PUBLIC repository. Do not commit or push these files to it" ;;
+    unknown) warn "Could not verify that origin is private. Do not push until you have confirmed it" ;;
+esac
 exit 0
