@@ -1,6 +1,6 @@
 # reforge
 
-![reforge: 名前と機械の髑髏が彫られた鋳型に、溶けた鉄が流し込まれている](docs/img/hero.svg)
+![reforge: 名前と人型が彫られた鋳型に、溶けた鉄が満ちている](docs/img/hero.svg)
 
 [English](README.md) | 日本語
 

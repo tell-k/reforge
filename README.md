@@ -1,6 +1,6 @@
 # reforge
 
-![reforge: a casting mold with the name and a machine skull, iron being poured in](docs/img/hero.svg)
+![reforge: a mold with the name and a figure, full of molten iron](docs/img/hero.svg)
 
 English | [日本語](README.ja.md)
 
