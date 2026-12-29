@@ -1,23 +1,34 @@
 ---
 name: reforge-apply
-description: このリポジトリの内容を新しい Mac に適用する。「この Mac をセットアップして」「引っ越しを適用して」「環境を作って」のときに使う。
+description: Apply this repository to the Mac in use, typically a new one. Use when the user says "set up this Mac", "apply the migration", "build my environment", or "この Mac をセットアップして".
 ---
 
 # reforge-apply
 
-このリポジトリに書かれた状態を、いま使っている Mac に作る。
+Build the setup described in this repository on the Mac in use.
 
-## 手順
+Reply in the language the user writes in.
 
-1. `./bootstrap.sh` を実行する。Homebrew と chezmoi が入り、このリポジトリが chezmoi のソースとして登録される。Homebrew のインストールは管理者のパスワードを聞くので、聞かれたらユーザーに自分のターミナルで実行してもらう。
-2. `make diff` で、何が配置され、どのスクリプトが走るかを確かめる。すでにあるファイルを上書きする差分は、ユーザーに見せて確認を取る。
-3. `make apply` を実行する。brew bundle は長くかかる。途中で失敗したものがあっても残りは続くので、最後まで待つ。
-4. `make verify` を実行し、FAIL になったものを調べる。
-   - 入らなかった formula / cask は `brew install <名前>` で 1 つずつ試し、エラーの原因を調べる。CPU や macOS のバージョンが合わず入らないものは、代わりを提案する。
-   - 取得できなかったリポジトリは、認証（`gh auth login`、SSH 鍵）を確かめる。
-5. `CAPTURE.md` の「手で入れたアプリ」に残っているものと、手作業が要るもの（サインイン、ライセンス、SSH 鍵の移動、アクセシビリティの許可など）を一覧にして報告する。
+## Steps
 
-## 守ること
+1. Run `./bootstrap.sh`. It installs Homebrew and chezmoi and registers this repository as the chezmoi source. Installing Homebrew asks for the administrator password: when it does, ask the user to run the script in their own terminal.
+2. Run `make diff` and check which files will be placed and which scripts will run. Show the user any change that overwrites a file that already exists, and get their agreement.
+3. Run `make apply`. `brew bundle` takes a long time. A failure in one item doesn't stop the rest, so wait until the end.
+4. Run `make verify` and look into anything that failed.
+   - Try each formula or cask that didn't install with `brew install <name>` and find the cause. If it can't be installed on this CPU or macOS version, propose a replacement.
+   - For repositories that couldn't be cloned, check authentication (`gh auth login`, SSH keys).
+5. Report what is left: the apps under "Apps installed by hand" in `CAPTURE.md`, and anything that needs doing by hand (signing in, licences, moving SSH keys, accessibility permissions and so on).
 
-- `make diff` を見る前に `make apply` を実行しない。
-- sudo が要る操作は実行せず、コマンドをユーザーに渡す。
+## Next steps to propose
+
+End the report with the ones that apply. Do them only when asked.
+
+- Move secrets from the old Mac: SSH keys, tokens, credentials.
+- Sign in to the apps and the App Store, and grant the permissions apps ask for.
+- Once this Mac is in use, keep the repository current with "reflect what I installed in reforge" (the `reforge-capture` skill).
+- Check for drift later with "check reforge for drift" (the `reforge-check` skill).
+
+## Rules
+
+- Don't run `make apply` before looking at `make diff`.
+- Don't run commands that need sudo. Give them to the user to run.

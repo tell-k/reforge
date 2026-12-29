@@ -14,16 +14,36 @@ dotfiles のリポジトリを持っていなくても使える。持ってい�
 
 Brewfile とリポジトリの一覧には、使っているソフトや非公開リポジトリの名前が載る。公開リポジトリには push しない。
 
-## 使い方
+> [!WARNING]
+> 調べた結果を fork に push しない。公開リポジトリの fork は公開になり、push したものもすべて公開される。自分用のコピーは、下の手順で非公開リポジトリに置く。
 
-### 0. 自分用のリポジトリを作る
+## AI エージェントで始める
 
-この雛形を自分用にコピーして、非公開のリモートに向ける。
+このリポジトリを clone して、その中でコーディングエージェントを開き、reforge の初期設定を頼む。
 
 ```bash
 git clone https://github.com/tell-k/reforge.git ~/reforge
 cd ~/reforge
-git remote set-url origin <自分の非公開リポジトリの URL>
+claude        # codex、copilot などでもよい
+```
+
+```
+> reforge の初期設定をして
+```
+
+あとは `reforge-setup` の skill が進める。非公開リポジトリを作って `origin` を付け替え、Mac を調べ、結果を一緒に確かめ、同意を得てからコミットと push をして、最後に次にやるとよいことを提案する。新しい Mac では、自分の非公開リポジトリを clone して同じことを頼むと、今度は環境の適用が始まる。
+
+## 手で進める
+
+### 0. 自分用のリポジトリを作る
+
+この雛形を clone して、`origin` を自分の非公開リポジトリに向ける。雛形は `upstream` として残る。
+
+```bash
+git clone https://github.com/tell-k/reforge.git ~/reforge
+cd ~/reforge
+git remote rename origin upstream
+gh repo create reforge-private --private --source=. --remote=origin
 ```
 
 ### 1. いまの Mac で調べる
@@ -60,17 +80,18 @@ make verify      # 入ったかを確かめる
 2. 設定ファイルをホームディレクトリに配置する
 3. `ghq import` でリポジトリを clone する
 
-## AI エージェントに任せる
+## AI エージェント向けの skill
 
 `capture.sh` は機械的に調べられることしか見ない。「この cask は本当に同じアプリか」「言語のバージョン管理は何を使っているか」「自作の常駐処理をどう引き継ぐか」のような判断は、コーディングエージェントに任せられるように手順を skill として置いてある。
 
 | skill | やること | 頼み方の例 |
 |---|---|---|
+| `reforge-setup` | 初期設定。リポジトリを非公開にしてから調べ（新しい Mac では適用し）、次にやるとよいことを提案する | 「reforge の初期設定をして」 |
 | `reforge-capture` | Mac を調べてリポジトリに反映する。`capture.sh` が見ないものも調べ、必要なスクリプトを書き足す | 「Mac の状態を調べて引っ越しの準備をして」 |
 | `reforge-apply` | 新しい Mac に適用し、失敗したものを調べる | 「この Mac をセットアップして」 |
 | `reforge-check` | Mac とリポジトリのズレを報告する。何も変更しない | 「ズレを確認して」 |
 
-skill の本体は `.agents/skills/` にある。
+skill の本体は `.agents/skills/` にある。英語で書いてあり、エージェントには使う人の言語で答えるよう指示してある。
 
 | ツール | 読む場所 |
 |---|---|
@@ -127,3 +148,7 @@ run_onchange_after_01-import-repos.sh.tmpl    ghq import（ghq.dump が変わっ
 .agents/skills/       AI エージェント向けの手順
 AGENTS.md             skill に対応していないエージェント向けの案内
 ```
+
+## ライセンス
+
+[MIT](LICENSE)

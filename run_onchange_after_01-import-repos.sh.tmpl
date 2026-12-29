@@ -8,8 +8,8 @@ eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shell
 
 if command -v ghq >/dev/null; then
     echo "==> ghq import"
-    ghq import < "{{ .chezmoi.sourceDir }}/ghq.dump" || echo "!!  取得できなかったリポジトリがある。make verify で確かめる"
+    ghq import < "{{ .chezmoi.sourceDir }}/ghq.dump" || echo "!!  Some repositories were not cloned. Check with make verify"
 else
-    echo "!!  ghq が無いのでリポジトリは取得しない（Brewfile に brew \"ghq\" を足す）"
+    echo "!!  ghq is not installed, so no repositories are cloned (add brew \"ghq\" to the Brewfile)"
 fi
 {{ end -}}

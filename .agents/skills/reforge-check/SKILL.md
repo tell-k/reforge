@@ -1,16 +1,24 @@
 ---
 name: reforge-check
-description: この Mac とリポジトリのズレを調べて報告する。何も変更しない。「ズレを確認して」「Brewfile と合っているか見て」「いまの状態をチェックして」のときに使う。
+description: Report the differences between this Mac and the repository without changing anything. Use when the user says "check for drift", "does this match the Brewfile", "check the current state", or "ズレを確認して".
 ---
 
 # reforge-check
 
-Mac とリポジトリのどちらも変更せずに、ズレだけを調べる。
+Find the differences. Change neither the Mac nor the repository.
 
-## 手順
+Reply in the language the user writes in.
 
-1. `make verify` を実行する。リポジトリにあって Mac に無いもの（未導入の formula / cask、配置されていない dotfiles、未取得のリポジトリ）が分かる。
-2. Mac にあってリポジトリに無いものを調べる。
-   - `brew bundle dump --file=-` の出力と `Brewfile` を比べ、Brewfile に無い行を挙げる。
-   - `chezmoi --source . diff` で、Mac の側で書き換えられた dotfiles を挙げる。
-3. 結果を「リポジトリにあって Mac に無い」「Mac にあってリポジトリに無い」「中身が違う」の 3 つに分けて報告する。直し方は、Mac に合わせるなら `reforge-capture`、リポジトリに合わせるなら `reforge-apply` を案内する。
+## Steps
+
+1. Run `make verify`. It shows what is in the repository but not on the Mac: formulae and casks that aren't installed, dotfiles that aren't in place, repositories that aren't cloned.
+2. Find what is on the Mac but not in the repository.
+   - Compare the output of `brew bundle dump --file=-` with `Brewfile` and list the lines that are missing from the `Brewfile`.
+   - Run `chezmoi --source . diff` and list the dotfiles that were changed on the Mac.
+3. Report in three groups: in the repository but not on the Mac, on the Mac but not in the repository, and present in both but different.
+
+## Next steps to propose
+
+- To make the repository match the Mac: the `reforge-capture` skill.
+- To make the Mac match the repository: the `reforge-apply` skill.
+- If nothing differs, say so, and mention when the last capture was (the date in `CAPTURE.md`).

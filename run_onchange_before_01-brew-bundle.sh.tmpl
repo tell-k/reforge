@@ -7,6 +7,7 @@ set -u
 eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv)"
 
 echo "==> brew bundle"
-# 1 つ失敗しても残りの適用（dotfiles の配置など）は続ける。入らなかったものは make verify で分かる
-brew bundle --file="{{ .chezmoi.sourceDir }}/Brewfile" || echo "!!  入らなかったものがある。make verify で確かめる"
+# Keep going when one item fails, so that the rest (placing the dotfiles and so on) still runs.
+# make verify shows what was not installed
+brew bundle --file="{{ .chezmoi.sourceDir }}/Brewfile" || echo "!!  Some items were not installed. Check with make verify"
 {{ end -}}
