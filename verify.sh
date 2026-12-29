@@ -68,6 +68,19 @@ else
 fi
 
 echo ""
+echo "=== Nightly job ==="
+if grep -q '^ENABLED=1' "$SRC/nightly.conf" 2>/dev/null; then
+    if launchctl print "gui/$(id -u)/reforge.nightly" >/dev/null 2>&1; then
+        echo "  OK"
+    else
+        echo "  FAIL: turned on in nightly.conf but not registered on this Mac (run ./nightly.sh sync)"
+        errors=$((errors + 1))
+    fi
+else
+    echo "  Off"
+fi
+
+echo ""
 if [ "$errors" = 0 ]; then
     echo "All OK"
 else

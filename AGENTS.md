@@ -14,6 +14,8 @@ When asked for one of the following, read the file and follow its steps.
 | Apply the repository to a new Mac | `.agents/skills/reforge-apply/SKILL.md` |
 | Check for differences between the Mac and the repository | `.agents/skills/reforge-check/SKILL.md` |
 
+The optional nightly job is managed with `./nightly.sh` (`enable HH:MM`, `disable`, `status`). Never turn it on without asking the user.
+
 ## Rules
 
 - Never put secrets (tokens, keys, passwords) in the repository, and never print their values in the conversation.

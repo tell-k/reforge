@@ -119,6 +119,21 @@ make verify      # check that everything is in place
 2. Config files are placed in your home directory
 3. `ghq import` clones your repositories
 
+## Nightly job (optional)
+
+reforge can keep the Mac up to date and check it every night. It is off by default. `reforge-setup` asks whether you want it and at what time; you can also turn it on yourself.
+
+```bash
+./nightly.sh enable 04:00               # every night at 04:00: upgrade Homebrew packages, then check
+./nightly.sh enable 04:00 --no-upgrade  # check only
+./nightly.sh status
+./nightly.sh disable
+```
+
+Each night the job runs `brew update`, `brew upgrade --formula` and `brew cleanup` (unless `--no-upgrade`), then `chezmoi doctor` and `./verify.sh`. The output goes to `~/Library/Logs/reforge-nightly.log`, and a macOS notification appears when a check fails. The Mac has to be awake at that time.
+
+The settings are stored in `nightly.conf`. Commit it, and `make apply` registers the same job on every Mac you provision from the repository.
+
 ## What is not carried over
 
 `capture.sh` doesn't look at the following. Ask `reforge-capture`, or add a script by hand.
@@ -127,7 +142,7 @@ make verify      # check that everything is in place
 - Data inside apps, and sign-in state
 - Anything installed with a language version manager (mise, rbenv, nvm and so on)
 - macOS settings (Dock, keyboard, Finder and so on)
-- Background jobs in `~/Library/LaunchAgents`
+- Your own background jobs in `~/Library/LaunchAgents`
 - Apps in `/Applications` for which no cask was found (listed in `CAPTURE.md`)
 
 ## Customizing
@@ -191,11 +206,13 @@ Check what will run with `make diff` before `make apply`.
 capture.sh       inspect the current Mac and write the files
 bootstrap.sh     run once on a new Mac
 verify.sh        check that the Mac matches the repository
+nightly.sh       the optional nightly job (settings in nightly.conf)
 dotfiles.list    the config files to capture
 Makefile         shortcuts for the scripts above and chezmoi
 
 run_onchange_before_01-brew-bundle.sh.tmpl    brew bundle (when the Brewfile changes)
 run_onchange_after_01-import-repos.sh.tmpl    ghq import (when ghq.dump changes)
+run_onchange_after_02-nightly.sh.tmpl         register or unregister the nightly job (when nightly.conf changes)
 .chezmoi.toml.tmpl    chezmoi config (records where this repository is)
 .chezmoiignore        files that are not placed in your home directory
 
@@ -205,7 +222,7 @@ AGENTS.md             pointers for agents without skill support
 
 ## History
 
-reforge is the successor to [blister-pack](https://github.com/tell-k/blister-pack), a template that provisioned a Mac with Ansible playbooks and tested the result with Serverspec. reforge does the same job with a Brewfile, chezmoi and shell scripts, and adds the capture step and the agent skills.
+reforge is the successor to [blister-pack](https://github.com/tell-k/blister-pack), a template that provisioned a Mac with Ansible playbooks and tested the result with Serverspec. The approach is described in this article (in Japanese): [Macの開発環境構築(Ansible + Serverspec + Travis CI)](https://qiita.com/tell-k/items/a449f60ad3494fda00fa). reforge does the same job with a Brewfile, chezmoi and shell scripts, and adds the capture step and the agent skills.
 
 ## License
 
