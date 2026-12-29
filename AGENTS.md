@@ -13,12 +13,13 @@ When asked for one of the following, read the file and follow its steps.
 | Inspect this Mac and update the repository | `.agents/skills/reforge-capture/SKILL.md` |
 | Apply the repository to a new Mac | `.agents/skills/reforge-apply/SKILL.md` |
 | Check for differences between the Mac and the repository | `.agents/skills/reforge-check/SKILL.md` |
+| Show the state of the setup as an HTML page | `.agents/skills/reforge-report/SKILL.md` |
 
 The optional nightly job is managed with `./scripts/nightly.sh` (`enable HH:MM`, `disable`, `status`). Never turn it on without asking the user.
 
 ## Layout
 
-- `scripts/`: the tools (`capture.sh`, `bootstrap.sh`, `verify.sh`, `nightly.sh`). Run them from anywhere; they work on the repository they are in.
+- `scripts/`: the tools (`capture.sh`, `bootstrap.sh`, `verify.sh`, `report.sh`, `nightly.sh`). Run them from anywhere; they work on the repository they are in.
 - `home/`: the chezmoi source (`.chezmoiroot` points here). Captured dotfiles and the `run_onchange_` scripts live here.
 - `docs/img/`: the diagrams in the READMEs. Don't edit the SVG files; change `docs/img/architecture.py` and run it.
 - Top level: `Brewfile`, `ghq.dump`, `CAPTURE.md` (written by capture), `dotfiles.list`, `nightly.conf`.

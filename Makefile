@@ -1,4 +1,4 @@
-.PHONY: help capture bootstrap diff apply verify nightly
+.PHONY: help capture bootstrap diff apply verify report nightly
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -17,6 +17,9 @@ apply: ## [Mac to provision] Apply
 
 verify: ## Check that the Mac matches the repository
 	./scripts/verify.sh
+
+report: ## Open an HTML page that shows how this Mac compares with the repository
+	./scripts/report.sh
 
 nightly: ## Show the nightly job settings (./scripts/nightly.sh enable HH:MM / disable to change them)
 	./scripts/nightly.sh status
