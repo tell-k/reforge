@@ -212,7 +212,7 @@ if [ "$st_brew" = fail ]; then
     [ -s "$w/brew_missing.txt" ] || { section Brewfile > "$w/brew_raw.txt"; pre "$w/brew_raw.txt"; }
 fi
 list "$w/brew_extra.txt" note "Installed but not in the Brewfile"
-[ -s "$w/brew_extra.txt" ] && echo '<p class="sub">These don&#39;t fail verify. <code>make capture</code> adds them to the Brewfile.</p>'
+[ -s "$w/brew_extra.txt" ] && echo '<p class="sub">These don&#39;t fail verify. <code>make capture</code> appends them to the Brewfile as comments: remove the # from the ones to keep.</p>'
 echo '</section>'
 
 # dotfiles
@@ -235,7 +235,7 @@ fi
 list "$w/repo_missing.txt" bad "In ghq.dump but not cloned" open
 [ "$st_repo" = fail ] && echo '<p class="fix">To fix: <code>make apply</code> clones them (it runs when <code>ghq.dump</code> has changed), or <code>ghq get &lt;url&gt;</code> for one.</p>'
 list "$w/repo_extra.txt" note "Cloned but not in ghq.dump"
-[ -s "$w/repo_extra.txt" ] && echo '<p class="sub">These don&#39;t fail verify. <code>make capture</code> adds them to <code>ghq.dump</code>.</p>'
+[ -s "$w/repo_extra.txt" ] && echo '<p class="sub">These don&#39;t fail verify. Add the ones you want on every Mac to <code>ghq.dump</code>.</p>'
 echo '</section>'
 
 # Nightly job

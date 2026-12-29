@@ -117,12 +117,20 @@ make capture
 
 | ファイル | 中身 |
 |---|---|
-| `Brewfile` | Homebrew で入れたもの（formula、cask、App Store のアプリ、VS Code の拡張など）。手で入れたアプリのうち同じ名前の cask があるものは、末尾にコメントで足される |
+| `Brewfile` | 初回は、Homebrew で入れたもの（formula、cask、App Store のアプリ、VS Code の拡張など）。手で入れたアプリのうち同じ名前の cask があるものは、末尾にコメントで足される |
 | `home/dot_*` など | `dotfiles.list` に書いた設定ファイルのうち、実在するもの |
-| `ghq.dump` | [ghq](https://github.com/x-motemen/ghq) で管理しているリポジトリの URL（ghq があるときだけ） |
+| `ghq.dump` | 初回は、[ghq](https://github.com/x-motemen/ghq) で管理しているリポジトリの URL（ghq があるときだけ） |
 | `CAPTURE.md` | 調べた結果のまとめ。手で入れたアプリ、取り込まなかった dotfiles、秘密情報らしき行の場所 |
 
 `CAPTURE.md` を読み、`git diff` で中身を確かめてからコミットして push する。何度実行してもよい。
+
+`Brewfile` と `ghq.dump` は、一度できたら自分で編集してよい。並べ替えても、コメントを足してもよい。2 回目からの capture は、この 2 つを書き換えず、違いだけを報告する。
+
+- **入っているが `Brewfile` にないもの**: 末尾にコメントで足される。残すものだけ `#` を外す。残さないものはコメントのままにしておくと、次からは足されない。
+- **`Brewfile` にあるが入っていないもの**: `CAPTURE.md` に一覧が出る。行は消されない。
+- **clone してあるが `ghq.dump` にないもの**: `CAPTURE.md` に一覧が出る。どの Mac にも要るものだけ足す。
+
+編集を捨てて、Mac の状態から 2 つを書き直すには `./scripts/capture.sh --reset` を実行する。
 
 ### 2. Mac に適用する
 
@@ -242,8 +250,8 @@ home/run_onchange_after_NN-<名前>.sh.tmpl    設定ファイルを配置した
 ```
 README.md, README.ja.md, LICENSE, AGENTS.md, Makefile
 
-Brewfile         Homebrew で入れるもの                         capture が書き出す
-ghq.dump         リポジトリの一覧                              capture が書き出す
+Brewfile         Homebrew で入れるもの                         初回の capture が書き出す。あとは自分で編集する
+ghq.dump         リポジトリの一覧                              初回の capture が書き出す。あとは自分で編集する
 CAPTURE.md       前回の capture の結果                         capture が書き出す
 dotfiles.list    取り込む設定ファイルの一覧                    自分で編集する
 nightly.conf     任意の夜間ジョブの設定                        scripts/nightly.sh で変える

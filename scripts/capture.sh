@@ -2,11 +2,16 @@
 # capture.sh - inspect this Mac and write the files that describe its setup,
 #              so that the same setup can be built on any Mac
 #
+#   ./scripts/capture.sh           keep an existing Brewfile and ghq.dump, and report what differs
+#   ./scripts/capture.sh --reset   write the Brewfile and ghq.dump again from this Mac
+#
 #   Writes:
-#     Brewfile     output of brew bundle dump, plus cask candidates (as comments)
-#                  for apps that were installed by hand
+#     Brewfile     the first time: output of brew bundle dump. After that the file is yours:
+#                  it is kept as it is, and what is installed but not in it is appended
+#                  as comments. Cask candidates for apps installed by hand are comments too
 #     home/dot_*   the files listed in dotfiles.list that exist (chezmoi add)
-#     ghq.dump     URLs of the repositories managed by ghq (only if ghq is installed)
+#     ghq.dump     the first time: URLs of the repositories managed by ghq (only if ghq is
+#                  installed). After that it is kept, and CAPTURE.md lists what is not in it
 #     CAPTURE.md   a summary of what was found, for you and for an AI agent to read next
 #
 #   Safe to run again and again. Check the result with git diff. The Mac itself is
@@ -17,9 +22,19 @@ cd "$(dirname "$0")/.." || exit 1
 SRC="$PWD"
 REPORT="$SRC/CAPTURE.md"
 
+reset=0
+case "${1:-}" in
+    "") ;;
+    --reset) reset=1 ;;
+    *) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac
+
 say()  { printf '==> %s\n' "$*"; }
 warn() { printf '!!  %s\n' "$*" >&2; }
 count_lines() { grep -c . "$1" 2>/dev/null || true; }
+strip_userinfo() { sed -E 's#^(https?://)[^/]*@#\1#'; }
+# 'brew "some/tap/jq", link: true' -> 'brew jq'. A commented line (# brew "jq") gives the same key
+brew_keys() { sed -nE 's/^(#[[:space:]]*)?([a-z_]+) "([^"]*)".*/\2 \3/p' | sed -E 's#^brew .*/#brew #' | sort -u; }
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -55,11 +70,38 @@ fi
 # ------------------------------------------------------------------
 # 1. Brewfile
 # ------------------------------------------------------------------
-say "Writing Brewfile"
-if ! brew bundle dump --force --file="$SRC/Brewfile" 2> "$tmp/dump.err"; then
-    warn "brew bundle dump failed"
-    cat "$tmp/dump.err" >&2
-    exit 1
+#   brew_mode: new (written from the dump) | kept (an existing Brewfile, left as it is)
+: > "$tmp/brew_known.txt"     # every key in the Brewfile, commented lines included
+: > "$tmp/brew_active.txt"    # keys of the lines that are not comments
+: > "$tmp/brew_new.txt"       # lines of the dump that the Brewfile doesn't have
+: > "$tmp/brew_missing.txt"   # in the Brewfile but not installed
+if [ "$reset" = 0 ] && [ -f "$SRC/Brewfile" ]; then
+    brew_mode="kept"
+    say "Comparing the Brewfile with what is installed (the Brewfile is kept; --reset writes it again)"
+    if ! brew bundle dump --file=- > "$tmp/dump.txt" 2> "$tmp/dump.err"; then
+        warn "brew bundle dump failed"
+        cat "$tmp/dump.err" >&2
+        exit 1
+    fi
+    brew_keys < "$SRC/Brewfile" > "$tmp/brew_known.txt"
+    grep -v '^[[:space:]]*#' "$SRC/Brewfile" | brew_keys > "$tmp/brew_active.txt"
+    while IFS= read -r line; do
+        key="$(printf '%s\n' "$line" | brew_keys)"
+        [ -n "$key" ] || continue
+        grep -qxF "$key" "$tmp/brew_known.txt" || printf '%s\n' "$line" >> "$tmp/brew_new.txt"
+    done < "$tmp/dump.txt"
+    # Asked of brew itself: a formula that is installed as a dependency is not in the dump.
+    # brew prints the list on stderr
+    brew bundle check --no-upgrade --verbose --file="$SRC/Brewfile" 2>&1 |
+        sed -nE 's/^(→|->) *//p' > "$tmp/brew_missing.txt"
+else
+    brew_mode="new"
+    say "Writing Brewfile"
+    if ! brew bundle dump --force --file="$SRC/Brewfile" 2> "$tmp/dump.err"; then
+        warn "brew bundle dump failed"
+        cat "$tmp/dump.err" >&2
+        exit 1
+    fi
 fi
 
 # ------------------------------------------------------------------
@@ -85,6 +127,8 @@ for app in /Applications/*.app; do
     grep -qxF "$name" "$tmp/caskapps.txt" && continue
     token="$(printf '%s' "$base" | tr '[:upper:]' '[:lower:]' | sed 's/ /-/g')"
     grep -qxF "$token" "$tmp/casks.txt" && continue
+    # Already a line of the Brewfile: a candidate that was accepted after an earlier capture
+    grep -qxF "cask $token" "$tmp/brew_active.txt" && continue
     if [ -d "$app/Contents/_MASReceipt" ]; then
         [ "$has_mas" = 1 ] || echo "$base" >> "$tmp/apps_mas.txt"
         continue
@@ -96,11 +140,24 @@ for app in /Applications/*.app; do
     fi
 done
 
-if [ -s "$tmp/apps_suggest.tsv" ]; then
+# Append what the Brewfile doesn't have yet, as comments. A line that is already there,
+# commented or not, is not added again: leave a line commented to keep it out for good
+: > "$tmp/apps_new.tsv"
+while IFS= read -r row; do
+    grep -qxF "cask ${row##*	}" "$tmp/brew_known.txt" || printf '%s\n' "$row" >> "$tmp/apps_new.tsv"
+done < "$tmp/apps_suggest.tsv"
+if [ -s "$tmp/brew_new.txt" ]; then
+    {
+        echo ""
+        echo "# --- Installed but not in this Brewfile (capture, $(date '+%Y-%m-%d')). Remove the # to keep a line; leave it commented and capture won't add it again ---"
+        sed 's/^/# /' "$tmp/brew_new.txt"
+    } >> "$SRC/Brewfile"
+fi
+if [ -s "$tmp/apps_new.tsv" ]; then
     {
         echo ""
         echo "# --- Apps installed by hand. A cask with the same name exists: remove the # if it is the same app ---"
-        awk -F'\t' '{ printf "# cask \"%s\"  # %s.app\n", $2, $1 }' "$tmp/apps_suggest.tsv"
+        awk -F'\t' '{ printf "# cask \"%s\"  # %s.app\n", $2, $1 }' "$tmp/apps_new.tsv"
     } >> "$SRC/Brewfile"
 fi
 
@@ -140,16 +197,27 @@ fi
 # ------------------------------------------------------------------
 # 4. Repositories
 # ------------------------------------------------------------------
+#   repo_mode: new (written from ghq) | kept (an existing ghq.dump, left as it is)
 repos=0
 stripped=0
+repo_mode="new"
+: > "$tmp/repo_extra.txt"   # cloned but not in ghq.dump
 if command -v ghq >/dev/null; then
-    say "Writing the ghq repository list"
     ghq list -p 2>/dev/null | while IFS= read -r dir; do
         git -C "$dir" remote get-url origin 2>/dev/null
     done | sort -u > "$tmp/origins.txt"
     # Remove credentials from URLs of the form https://user:token@host/...
     # Strip up to the last @ so that a password containing @ is not left behind
-    sed -E 's#^(https?://)[^/]*@#\1#' "$tmp/origins.txt" | sort -u > "$SRC/ghq.dump"
+    strip_userinfo < "$tmp/origins.txt" | sort -u > "$tmp/repo_have.txt"
+    if [ "$reset" = 0 ] && [ -f "$SRC/ghq.dump" ]; then
+        repo_mode="kept"
+        say "Comparing ghq.dump with the repositories on this Mac (ghq.dump is kept; --reset writes it again)"
+        strip_userinfo < "$SRC/ghq.dump" | sort -u > "$tmp/repo_known.txt"
+        comm -23 "$tmp/repo_have.txt" "$tmp/repo_known.txt" > "$tmp/repo_extra.txt"
+    else
+        say "Writing the ghq repository list"
+        cp "$tmp/repo_have.txt" "$SRC/ghq.dump"
+    fi
     repos=$(count_lines "$SRC/ghq.dump")
     stripped=$(grep -cE '^https?://[^/]*@' "$tmp/origins.txt" || true)
 fi
@@ -202,6 +270,12 @@ grep -E '^(Warning|Error)' "$tmp/dump.err" > "$tmp/dump.warn" 2>/dev/null
     echo ""
     echo "## Brewfile"
     echo ""
+    if [ "$brew_mode" = kept ]; then
+        echo "The Brewfile was kept as it is. \`./scripts/capture.sh --reset\` writes it again from what is installed."
+    else
+        echo "Written from what is installed. From now on it is yours to edit: capture keeps it and only reports what differs."
+    fi
+    echo ""
     echo "| Type | Count |"
     echo "|---|---|"
     awk '/^[a-z]+ "/ { c[$1]++ } END { for (k in c) printf "| %s | %d |\n", k, c[k] }' "$SRC/Brewfile" | sort
@@ -213,11 +287,23 @@ grep -E '^(Warning|Error)' "$tmp/dump.err" > "$tmp/dump.warn" 2>/dev/null
         cat "$tmp/dump.warn"
         echo '```'
     fi
+    if [ -s "$tmp/brew_new.txt" ]; then
+        echo ""
+        echo "Installed but not in the Brewfile. These were appended at the end of the Brewfile as comments. Remove the # from the ones to keep. Leave the others commented: capture doesn't add a line that is already there."
+        echo ""
+        sed 's/.*/- `&`/' "$tmp/brew_new.txt"
+    fi
+    if [ -s "$tmp/brew_missing.txt" ]; then
+        echo ""
+        echo "In the Brewfile but not installed on this Mac. Nothing was removed. Delete the line if you no longer want it, or run \`make apply\` to install it."
+        echo ""
+        sed 's/^/- /' "$tmp/brew_missing.txt"
+    fi
     echo ""
     echo "## Apps installed by hand"
     echo ""
     if [ -s "$tmp/apps_suggest.tsv" ]; then
-        echo "A cask with the same name exists. These are appended to the Brewfile as comments. Check that the cask is the same app and not just a namesake, then remove the #."
+        echo "A cask with the same name exists. They are in the Brewfile as comments. Check that the cask is the same app and not just a namesake, then remove the #."
         echo ""
         awk -F'\t' '{ printf "- %s → `cask \"%s\"`\n", $1, $2 }' "$tmp/apps_suggest.tsv"
         echo ""
@@ -275,10 +361,20 @@ grep -E '^(Warning|Error)' "$tmp/dump.err" > "$tmp/dump.warn" 2>/dev/null
     echo "## Repositories"
     echo ""
     if command -v ghq >/dev/null; then
-        echo "$repos in ghq.dump."
+        if [ "$repo_mode" = kept ]; then
+            echo "$repos in ghq.dump. It was kept as it is. \`./scripts/capture.sh --reset\` writes it again from this Mac."
+        else
+            echo "$repos in ghq.dump. From now on it is yours to edit: capture keeps it and only reports what differs."
+        fi
+        if [ -s "$tmp/repo_extra.txt" ]; then
+            echo ""
+            echo "Cloned on this Mac but not in ghq.dump. Add the ones you want on every Mac."
+            echo ""
+            sed 's/^/- /' "$tmp/repo_extra.txt"
+        fi
         if [ "$stripped" != 0 ]; then
             echo ""
-            echo "$stripped remote URLs had credentials (a user name or a token) in them. They were removed before writing ghq.dump. Don't keep a token in the URL: take it out with \`git remote set-url\` and leave authentication to a credential helper or SSH."
+            echo "$stripped remote URLs on this Mac have credentials (a user name or a token) in them. capture never writes them to ghq.dump. Don't keep a token in the URL: take it out with \`git remote set-url\` and leave authentication to a credential helper or SSH."
         fi
     else
         echo "Not written, because ghq is not installed."
