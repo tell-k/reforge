@@ -1,5 +1,7 @@
 # reforge
 
+![reforge: a robot cast in a mold](docs/img/hero.svg)
+
 English | [日本語](README.ja.md)
 
 A provisioning tool for macOS. It keeps the setup of your Mac in a repository — what is installed, your config files, your repositories, and the steps to set things up — and builds that setup on any Mac. It inspects the Mac you use now, writes out a [Homebrew](https://brew.sh) Brewfile and a [chezmoi](https://www.chezmoi.io/) source directory, and applies them wherever you need them.
