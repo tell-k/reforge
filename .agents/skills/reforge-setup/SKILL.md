@@ -29,7 +29,7 @@ If you can't tell, ask the user which Mac this is.
 
 ## 2. Make the repository private (case A)
 
-The captured files list the software the user runs and the names of their private repositories. They must never reach a public repository. A fork of a public repository is public, and so is the template itself.
+The captured files list the software the user runs and the names of their private repositories. They must never reach a public repository. A fork of a public repository is public, and so is the template itself. A repository created with "Use this template" and set to private is the expected starting point.
 
 - If `origin` is confirmed private (`PRIVATE` or `INTERNAL`), continue.
 - If the visibility can't be confirmed (`gh` is missing or not signed in, or the host is not GitHub), treat it as not private: ask the user to check the repository settings and tell you, and don't push until they have.
@@ -66,7 +66,7 @@ Finish with a short report: what was captured or applied, what is left for the u
 - **Keep it current**: after installing or changing something, say "reflect what I installed in reforge" (the `reforge-capture` skill). To see drift without changing anything, say "check reforge for drift" (the `reforge-check` skill).
 - **Automate**: a scheduled job (launchd) that runs `brew update && brew upgrade` at night, or one that runs `./verify.sh` and notifies on failure.
 - **On the new Mac**: clone the private repository, open the agent there and say "set up this Mac" (the `reforge-apply` skill).
-- **Get template updates**: `git fetch upstream && git merge upstream/main`.
+- **Get template updates**: add the template as a remote if it is missing (`git remote add upstream https://github.com/tell-k/reforge.git`), then `git fetch upstream && git merge upstream/main`. A repository created with "Use this template" shares no history with the template, so the first merge needs `--allow-unrelated-histories` and may need conflicts resolved by hand.
 
 ## Rules
 

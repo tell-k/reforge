@@ -10,20 +10,20 @@ You don't need a dotfiles repository. If you don't have one, your config files a
 
 - macOS
 - Homebrew (`bootstrap.sh` installs it on the new Mac)
-- A **private** repository of your own, created from this template
+- A **private** repository of your own, created from this template with "Use this template"
 
 The Brewfile and the repository list contain the names of the software you use and of your private repositories. Don't push them to a public repository.
 
 > [!WARNING]
-> Don't push your captured files to a fork. A fork of a public repository is public, and so is anything you push to it. Keep your copy in a private repository, as described below.
+> Don't fork this repository to use it. A fork of a public repository is public, and so is anything you push to it. Create your copy with "Use this template" and make it private, as described below.
 
 ## Quick start with an AI agent
 
-Clone this repository, open your coding agent in it, and ask it to set up reforge.
+Create a private repository from this template, open your coding agent in it, and ask it to set up reforge.
 
 ```bash
-git clone https://github.com/tell-k/reforge.git ~/reforge
-cd ~/reforge
+gh repo create reforge-private --private --template tell-k/reforge --clone
+cd reforge-private
 claude        # or codex, copilot, and so on
 ```
 
@@ -31,19 +31,24 @@ claude        # or codex, copilot, and so on
 > Set up reforge
 ```
 
-The `reforge-setup` skill takes it from there. It creates a private repository for you and points `origin` at it, inspects the Mac, reviews the result with you, commits and pushes when you agree, and then proposes what to do next. On a new Mac, clone your private repository and ask the same thing: it applies your setup instead.
+The `reforge-setup` skill takes it from there. It checks that the repository is private, inspects the Mac, reviews the result with you, commits and pushes when you agree, and then proposes what to do next. On a new Mac, clone your private repository and ask the same thing: it applies your setup instead.
 
 ## Usage by hand
 
 ### 0. Create your own repository
 
-Clone this template and point `origin` at a private repository of your own. The template stays available as `upstream`.
+On GitHub, press **Use this template** → **Create a new repository** at the top of [this repository's page](https://github.com/tell-k/reforge), choose **Private**, and clone the repository you created.
 
 ```bash
-git clone https://github.com/tell-k/reforge.git ~/reforge
+git clone <URL of your private repository> ~/reforge
 cd ~/reforge
-git remote rename origin upstream
-gh repo create reforge-private --private --source=. --remote=origin
+```
+
+Or do the same from the command line with the [GitHub CLI](https://cli.github.com/):
+
+```bash
+gh repo create reforge-private --private --template tell-k/reforge --clone
+cd reforge-private
 ```
 
 ### 1. Capture the Mac you use now
