@@ -127,18 +127,52 @@ Add paths relative to your home directory to `dotfiles.list`, then run `make cap
 
 ### Add a step
 
-Add a chezmoi `run_onchange_` script. `make apply` runs it only when its contents have changed.
+The Brewfile covers what Homebrew installs, and the dotfiles cover config files. Everything else that has to *happen* on the new Mac is a script. Add one when you want the new Mac to:
+
+- have the same language versions (mise, rbenv, nvm and so on)
+- have the same globally installed commands (`npm -g`, `pipx`, `cargo install` and so on)
+- have the same macOS settings (Dock, key repeat, Finder: `defaults write`)
+- run the same background jobs (your own entries in `~/Library/LaunchAgents`)
+- clone and apply your dotfiles repository
+- have a service configured (nginx, dnsmasq and so on)
+
+#### Ask the agent
+
+Say what you want carried over. The `reforge-capture` skill reads the current state of this Mac, writes the script, and shows you what it will run.
+
+```
+> Carry over my Node and Ruby versions to the new Mac
+> Make the new Mac have the same Dock and key repeat settings as this one
+> Install the same global npm packages on the new Mac
+> Register my launchd jobs on the new Mac as well
+> Clone my dotfiles repository and run its setup on the new Mac
+```
+
+If you aren't sure what is worth carrying over, ask "what else should I carry over to the new Mac?" and the agent lists what it finds.
+
+#### Write it by hand
+
+Scripts are chezmoi `run_onchange_` scripts. `make apply` runs a script the first time, and again only when its contents have changed.
 
 ```
 run_onchange_before_NN-<name>.sh.tmpl   runs before config files are placed
 run_onchange_after_NN-<name>.sh.tmpl    runs after config files are placed
 ```
 
-To re-run a script when another file changes, embed that file's hash in a comment, as the existing scripts do.
+| Use | When the step | Examples |
+|---|---|---|
+| `before_` | installs something, or must be done before the config files arrive | install language versions, install global packages |
+| `after_` | needs the config files to be in place | load a launchd job whose plist is in the repository, apply `defaults`, clone repositories that need your git config |
+
+- `NN` sets the order within `before_` and within `after_`. `before_01` is `brew bundle`, so anything that needs a Homebrew package is `before_02` or later.
+- Write the script so that running it twice gives the same result. It runs again whenever you edit it.
+- To re-run a script when another file changes, embed that file's hash in a comment, as the existing scripts do.
 
 ```bash
 # Brewfile hash: {{ include "Brewfile" | sha256sum }}
 ```
+
+Check what will run with `make diff` before `make apply`.
 
 ## Files
 
