@@ -78,11 +78,15 @@ fi
 if [ "$reset" = 0 ] && [ -f "$SRC/Brewfile" ]; then
     brew_mode="kept"
     say "Comparing the Brewfile with what is installed (the Brewfile is kept; --reset writes it again)"
-    if ! brew bundle dump --file=- > "$tmp/dump.txt" 2> "$tmp/dump.err"; then
+    if ! brew bundle dump --file=- > "$tmp/dump.raw" 2> "$tmp/dump.err"; then
         warn "brew bundle dump failed"
         cat "$tmp/dump.err" >&2
         exit 1
     fi
+    # A tap line can carry a URL with credentials in it (https://user:token@host/...).
+    # Remove them here, so that they reach neither the Brewfile nor CAPTURE.md
+    sed -E 's#(https?://)[^/"[:space:]]*@#\1#g' "$tmp/dump.raw" > "$tmp/dump.txt"
+    rm -f "$tmp/dump.raw"
     brew_keys < "$SRC/Brewfile" > "$tmp/brew_known.txt"
     grep -v '^[[:space:]]*#' "$SRC/Brewfile" | brew_keys > "$tmp/brew_active.txt"
     while IFS= read -r line; do
