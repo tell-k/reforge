@@ -93,6 +93,7 @@ say "dotfiles を取り込む（dotfiles.list）"
 : > "$tmp/dot_added.txt"
 : > "$tmp/dot_linked.tsv"
 : > "$tmp/dot_failed.txt"
+: > "$tmp/dot_stale.tsv"    # 取り込みを拒否されたのに、以前の写しがリポジトリに残っているもの
 if [ -f "$SRC/dotfiles.list" ]; then
     while IFS= read -r line || [ -n "$line" ]; do
         case "$line" in ''|'#'*) continue ;; esac
@@ -106,12 +107,17 @@ if [ -f "$SRC/dotfiles.list" ]; then
                 echo "$line" >> "$tmp/dot_added.txt"
             else
                 echo "$line" >> "$tmp/dot_failed.txt"
+                old="$(chezmoi --source "$SRC" source-path "$target" 2>/dev/null)"
+                if [ -n "$old" ] && [ -e "$old" ]; then
+                    printf '%s\t%s\n' "$line" "${old#$SRC/}" >> "$tmp/dot_stale.tsv"
+                fi
             fi
         fi
     done < "$SRC/dotfiles.list"
 fi
 # chezmoi のメッセージには秘密情報の値が入ることがあるので、画面には出さない
 [ -s "$tmp/dot_failed.txt" ] && warn "取り込まなかった dotfiles がある。CAPTURE.md を見る"
+[ -s "$tmp/dot_stale.tsv" ] && warn "秘密情報が入ったかもしれない古い写しがリポジトリに残っている。CAPTURE.md を見る"
 
 # ------------------------------------------------------------------
 # 4. リポジトリの一覧
@@ -124,9 +130,10 @@ if command -v ghq >/dev/null; then
         git -C "$dir" remote get-url origin 2>/dev/null
     done | sort -u > "$tmp/origins.txt"
     # https://ユーザー名:トークン@... の形で登録された URL から、認証情報を取り除く
-    sed -E 's#^(https?://)[^/@]*@#\1#' "$tmp/origins.txt" | sort -u > "$SRC/ghq.dump"
+    # 最後の @ までを取り除く（パスワードに @ が入っていても残さない）
+    sed -E 's#^(https?://)[^/]*@#\1#' "$tmp/origins.txt" | sort -u > "$SRC/ghq.dump"
     repos=$(count_lines "$SRC/ghq.dump")
-    stripped=$(grep -cE '^https?://[^/@]*@' "$tmp/origins.txt" || true)
+    stripped=$(grep -cE '^https?://[^/]*@' "$tmp/origins.txt" || true)
 fi
 
 # ------------------------------------------------------------------
@@ -140,7 +147,7 @@ grep -rnIiE \
     -e 'github_pat_[A-Za-z0-9_]{20,}' \
     -e 'glpat-[A-Za-z0-9_-]{20,}' \
     -e 'xox[abprs]-[A-Za-z0-9-]{10,}' \
-    -e 'https?://[^/@[:space:]]+:[^/@[:space:]]+@' \
+    -e 'https?://[^/[:space:]]+@' \
     -e 'AKIA[0-9A-Z]{16}' \
     -e 'sk-[A-Za-z0-9_-]{20,}' \
     --exclude-dir=.git --exclude-dir=.claude --exclude-dir=.agents \
@@ -213,9 +220,19 @@ grep -E '^(Warning|Error)' "$tmp/dump.err" > "$tmp/dump.warn" 2>/dev/null
         echo ""
     fi
     if [ -s "$tmp/dot_failed.txt" ]; then
-        echo "取り込まなかったもの。chezmoi が秘密情報らしきものを見つけたか、読めなかった。\`chezmoi --source . add --secrets error <パス>\` で理由を確かめ、秘密情報を別のファイルに分けてから取り込む。"
+        echo "取り込まなかったもの。chezmoi が秘密情報らしきものを見つけたか、読めなかった。自分でファイルを開いて確かめ、秘密情報を別のファイルに分けてから取り込む。中身や chezmoi のメッセージには値が入るので、画面の共有や AI エージェントとの会話に出さない。"
         echo ""
         sed 's/^/- ~\//' "$tmp/dot_failed.txt"
+        echo ""
+    fi
+    if [ -s "$tmp/dot_stale.tsv" ]; then
+        echo "**以前の写しがリポジトリに残っているもの。** 今回は取り込みを拒否されたが、前に取り込んだ内容がそのまま残っている。秘密情報が入っているなら、次の 3 つをすべて行う。"
+        echo ""
+        echo "1. \`chezmoi --source . forget ~/<パス>\` で写しを外す"
+        echo "2. すでにコミットや push をしていたら、git の履歴からも消す"
+        echo "3. その秘密情報を発行元で無効にして、作り直す"
+        echo ""
+        awk -F'\t' '{ printf "- ~/%s（リポジトリ内: %s）\n", $1, $2 }' "$tmp/dot_stale.tsv"
         echo ""
     fi
     if [ ! -s "$tmp/dot_added.txt" ] && [ ! -s "$tmp/dot_linked.tsv" ] && [ ! -s "$tmp/dot_failed.txt" ]; then
