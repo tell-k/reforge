@@ -12,7 +12,7 @@ Reply in the language the user writes in.
 
 ## Steps
 
-1. Run `./capture.sh`. It writes `Brewfile`, the dotfiles, `ghq.dump` and `CAPTURE.md`.
+1. Run `./scripts/capture.sh`. It writes `Brewfile`, the dotfiles, `ghq.dump` and `CAPTURE.md`.
 2. Read `CAPTURE.md` and `git diff` (`git status` the first time) and work through them in this order. Ask the user before changing anything that needs a decision.
    - **A public or unverified remote**: if `CAPTURE.md` says `origin` is public or could not be verified as private, stop and follow step 2 of the `reforge-setup` skill before anything else.
    - **Lines that look like secrets**: look at these first. If a line holds a real secret, delete the line, or remove the file with `chezmoi --source . forget` and take it out of `dotfiles.list`. Never print the value in the conversation.
@@ -21,12 +21,12 @@ Reply in the language the user writes in.
    - **Tidying the Brewfile**: ask the user what they no longer use and remove those lines. Only remove them from the `Brewfile`: don't uninstall anything from the Mac.
    - **Dotfiles that are symbolic links**: decide how whatever manages the link target (a dotfiles repository, for example) gets onto the new Mac. If it is a repository, add a script that clones and applies it.
 3. Look at what `capture.sh` doesn't cover. Show the user what you found and reflect only what they want carried over.
-   - Config files that aren't in `dotfiles.list`: look at `ls -A ~` and `ls ~/.config`, add what should be carried over to `dotfiles.list`, and run `./capture.sh` again.
+   - Config files that aren't in `dotfiles.list`: look at `ls -A ~` and `ls ~/.config`, add what should be carried over to `dotfiles.list`, and run `./scripts/capture.sh` again.
    - Language version managers (mise, asdf, rbenv, nodenv, pyenv, nvm, volta, rustup and so on) and the versions installed now.
    - Commands installed outside brew: `npm ls -g --depth=0`, `pipx list`, `uv tool list`, `cargo install --list`, `gem list` and so on, for the tools this Mac has.
    - The user's own background jobs in `~/Library/LaunchAgents`.
    - macOS settings changed by hand (Dock, key repeat, Finder and so on). Check the values with `defaults read`.
-4. Write what was chosen in step 3 as `run_onchange_before_NN-<name>.sh.tmpl` (runs before config files are placed) or `run_onchange_after_NN-<name>.sh.tmpl` (runs after). Follow the style of the two existing scripts. Write them so that running them twice gives the same result.
+4. Write what was chosen in step 3 as `home/run_onchange_before_NN-<name>.sh.tmpl` (runs before config files are placed) or `home/run_onchange_after_NN-<name>.sh.tmpl` (runs after). Follow the style of the existing scripts in `home/`: files at the top of the repository are reached with `{{ $root := dir .chezmoi.sourceDir -}}`. Check the result with `make diff`. Write them so that running them twice gives the same result.
 5. Show `git status` and `git diff --stat`, and report what was added and what will still need doing by hand on the new Mac. Commit and push only when the user asks, and never to a public repository.
 
 ## Next steps to propose

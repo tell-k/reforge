@@ -1,14 +1,15 @@
-{{ if stat (joinPath .chezmoi.sourceDir "ghq.dump") -}}
+{{ $root := dir .chezmoi.sourceDir -}}
+{{ if stat (joinPath $root "ghq.dump") -}}
 #!/bin/bash
 set -u
 
-# ghq.dump hash: {{ include "ghq.dump" | sha256sum }}
+# ghq.dump hash: {{ include (joinPath $root "ghq.dump") | sha256sum }}
 
 eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv)"
 
 if command -v ghq >/dev/null; then
     echo "==> ghq import"
-    ghq import < "{{ .chezmoi.sourceDir }}/ghq.dump" || echo "!!  Some repositories were not cloned. Check with make verify"
+    ghq import < "{{ $root }}/ghq.dump" || echo "!!  Some repositories were not cloned. Check with make verify"
 else
     echo "!!  ghq is not installed, so no repositories are cloned (add brew \"ghq\" to the Brewfile)"
 fi

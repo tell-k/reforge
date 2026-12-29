@@ -1,0 +1,9 @@
+{{ $root := dir .chezmoi.sourceDir -}}
+#!/bin/bash
+set -u
+
+# nightly.conf hash: {{ include (joinPath $root "nightly.conf") | sha256sum }}
+# nightly.sh hash: {{ include (joinPath $root "scripts/nightly.sh") | sha256sum }}
+
+# Registers the nightly job when nightly.conf turns it on, and unregisters it otherwise
+"{{ $root }}/scripts/nightly.sh" sync

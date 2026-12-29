@@ -4,7 +4,7 @@
 #   Nothing is applied here. Look at the changes with make diff, then run make apply.
 set -eu
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 load_brew() {
     if [ -x /opt/homebrew/bin/brew ]; then

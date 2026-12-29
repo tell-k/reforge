@@ -15,7 +15,7 @@ Reply in the language the user writes in.
 2. Find what is on the Mac but not in the repository.
    - Compare the output of `brew bundle dump --file=-` with `Brewfile` and list the lines that are missing from the `Brewfile`.
    - Run `chezmoi --source . diff` and list the dotfiles that were changed on the Mac.
-3. Run `./nightly.sh status` and include whether the nightly job is on, whether it is registered on this Mac, and when it last ran.
+3. Run `./scripts/nightly.sh status` and include whether the nightly job is on, whether it is registered on this Mac, and when it last ran.
 4. Report in three groups: in the repository but not on the Mac, on the Mac but not in the repository, and present in both but different.
 
 ## Next steps to propose

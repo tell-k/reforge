@@ -1,17 +1,17 @@
 #!/bin/bash
 # nightly.sh - optional nightly job: update Homebrew packages, then check the Mac
 #
-#   ./nightly.sh enable [HH:MM] [--no-upgrade]   turn it on (default 04:00) and register it
-#   ./nightly.sh disable                         turn it off and unregister it
-#   ./nightly.sh status                          show the settings and whether it is registered
-#   ./nightly.sh sync                            make this Mac match nightly.conf (used by make apply)
-#   ./nightly.sh run                             what the job runs each night
+#   ./scripts/nightly.sh enable [HH:MM] [--no-upgrade]   turn it on (default 04:00) and register it
+#   ./scripts/nightly.sh disable                         turn it off and unregister it
+#   ./scripts/nightly.sh status                          show the settings and whether it is registered
+#   ./scripts/nightly.sh sync                            make this Mac match nightly.conf (used by make apply)
+#   ./scripts/nightly.sh run                             what the job runs each night
 #
 #   The settings are kept in nightly.conf, so another Mac provisioned from this
 #   repository gets the same job. It is off until you enable it.
 set -u
 
-cd "$(dirname "$0")" || exit 1
+cd "$(dirname "$0")/.." || exit 1
 SRC="$PWD"
 CONF="$SRC/nightly.conf"
 LABEL="reforge.nightly"
@@ -29,7 +29,7 @@ conf_get() {
 
 conf_write() {
     cat > "$CONF" <<EOF
-# Settings for the nightly job. Change them with ./nightly.sh, or edit and run ./nightly.sh sync.
+# Settings for the nightly job. Change them with ./scripts/nightly.sh, or edit and run ./scripts/nightly.sh sync.
 # ENABLED: 1 = on, 0 = off
 ENABLED=$1
 # When to run (24-hour clock, local time)
@@ -74,7 +74,7 @@ sync_job() {
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>
-    <string>$src_xml/nightly.sh</string>
+    <string>$src_xml/scripts/nightly.sh</string>
     <string>run</string>
   </array>
   <key>StartCalendarInterval</key>
@@ -141,7 +141,7 @@ case "${1:-}" in
         echo "=== chezmoi doctor ==="
         chezmoi --source "$SRC" doctor || rc=1
         echo ""
-        "$SRC/verify.sh" || rc=1
+        "$SRC/scripts/verify.sh" || rc=1
         if [ "$rc" != 0 ]; then
             osascript -e 'display notification "See ~/Library/Logs/reforge-nightly.log" with title "reforge: the nightly check found a problem"' 2>/dev/null
         fi

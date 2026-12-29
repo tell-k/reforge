@@ -1,13 +1,14 @@
-{{ if stat (joinPath .chezmoi.sourceDir "Brewfile") -}}
+{{ $root := dir .chezmoi.sourceDir -}}
+{{ if stat (joinPath $root "Brewfile") -}}
 #!/bin/bash
 set -u
 
-# Brewfile hash: {{ include "Brewfile" | sha256sum }}
+# Brewfile hash: {{ include (joinPath $root "Brewfile") | sha256sum }}
 
 eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv)"
 
 echo "==> brew bundle"
 # Keep going when one item fails, so that the rest (placing the dotfiles and so on) still runs.
 # make verify shows what was not installed
-brew bundle --file="{{ .chezmoi.sourceDir }}/Brewfile" || echo "!!  Some items were not installed. Check with make verify"
+brew bundle --file="{{ $root }}/Brewfile" || echo "!!  Some items were not installed. Check with make verify"
 {{ end -}}

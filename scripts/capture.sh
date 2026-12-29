@@ -5,7 +5,7 @@
 #   Writes:
 #     Brewfile     output of brew bundle dump, plus cask candidates (as comments)
 #                  for apps that were installed by hand
-#     dot_* etc.   the files listed in dotfiles.list that exist (chezmoi add)
+#     home/dot_*   the files listed in dotfiles.list that exist (chezmoi add)
 #     ghq.dump     URLs of the repositories managed by ghq (only if ghq is installed)
 #     CAPTURE.md   a summary of what was found, for you and for an AI agent to read next
 #
@@ -13,7 +13,7 @@
 #   not changed, except that chezmoi is installed with brew when it is missing.
 set -u
 
-cd "$(dirname "$0")" || exit 1
+cd "$(dirname "$0")/.." || exit 1
 SRC="$PWD"
 REPORT="$SRC/CAPTURE.md"
 
@@ -168,8 +168,8 @@ grep -rnIiE \
     -e 'https?://[^/[:space:]]+@' \
     -e 'AKIA[0-9A-Z]{16}' \
     -e 'sk-[A-Za-z0-9_-]{20,}' \
-    --exclude-dir=.git --exclude-dir=.claude --exclude-dir=.agents \
-    --exclude=capture.sh --exclude=README.md --exclude=README.ja.md --exclude=AGENTS.md \
+    --exclude-dir=.git --exclude-dir=.claude --exclude-dir=.agents --exclude-dir=scripts \
+    --exclude=README.md --exclude=README.ja.md --exclude=AGENTS.md \
     --exclude=CAPTURE.md --exclude=LICENSE \
     "$SRC" 2>/dev/null |
     sed "s|^$SRC/||" | cut -d: -f1,2 > "$tmp/secrets.txt"

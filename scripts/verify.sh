@@ -2,7 +2,7 @@
 # verify.sh - check that this Mac matches what the repository describes
 set -u
 
-cd "$(dirname "$0")" || exit 1
+cd "$(dirname "$0")/.." || exit 1
 SRC="$PWD"
 errors=0
 
@@ -24,7 +24,7 @@ if [ -f "$SRC/Brewfile" ]; then
         errors=$((errors + 1))
     fi
 else
-    echo "  No Brewfile (run capture.sh first)"
+    echo "  No Brewfile (run make capture first)"
 fi
 
 echo ""
@@ -73,7 +73,7 @@ if grep -q '^ENABLED=1' "$SRC/nightly.conf" 2>/dev/null; then
     if launchctl print "gui/$(id -u)/reforge.nightly" >/dev/null 2>&1; then
         echo "  OK"
     else
-        echo "  FAIL: turned on in nightly.conf but not registered on this Mac (run ./nightly.sh sync)"
+        echo "  FAIL: turned on in nightly.conf but not registered on this Mac (run ./scripts/nightly.sh sync)"
         errors=$((errors + 1))
     fi
 else
