@@ -1,5 +1,6 @@
 #!/bin/bash
-# capture.sh - inspect this Mac and write the files needed to move to another Mac
+# capture.sh - inspect this Mac and write the files that describe its setup,
+#              so that the same setup can be built on any Mac
 #
 #   Writes:
 #     Brewfile     output of brew bundle dump, plus cask candidates (as comments)

@@ -1,6 +1,6 @@
 # About this repository
 
-A repository for moving a Mac setup to another Mac, built on a Homebrew Brewfile and chezmoi.
+A provisioning tool for macOS, built on a Homebrew Brewfile and chezmoi. It keeps the setup of a Mac in this repository and builds it on any Mac. Moving to a new Mac is one use of it; rebuilding a Mac and keeping several Macs the same are others.
 `README.md` explains the whole thing.
 
 ## How to do the work

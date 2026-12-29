@@ -1,6 +1,6 @@
 ---
 name: reforge-capture
-description: Inspect this Mac and update the repository (Brewfile, dotfiles, ghq.dump, extra scripts) so that another Mac can be set up the same way. Use when the user says "inspect this Mac", "get ready to migrate", "reflect what I installed", "update the Brewfile", or "Mac の状態を調べて".
+description: Inspect this Mac and update the repository (Brewfile, dotfiles, ghq.dump, extra scripts) so that the same setup can be built on any Mac. Use when the user says "inspect this Mac", "record this Mac's setup", "get ready to migrate", "reflect what I installed", "update the Brewfile", or "Mac の状態を調べて".
 ---
 
 # reforge-capture

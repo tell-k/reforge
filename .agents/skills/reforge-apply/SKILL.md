@@ -1,6 +1,6 @@
 ---
 name: reforge-apply
-description: Apply this repository to the Mac in use, typically a new one. Use when the user says "set up this Mac", "apply the migration", "build my environment", or "この Mac をセットアップして".
+description: Provision the Mac in use from this repository - a new Mac, a Mac after a clean install, or another Mac to keep the same. Use when the user says "set up this Mac", "apply the migration", "build my environment", or "この Mac をセットアップして".
 ---
 
 # reforge-apply
