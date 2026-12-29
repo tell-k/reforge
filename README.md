@@ -161,6 +161,8 @@ make report
 
 The page is written to a temporary directory, not to the repository. It lists the names of your software and repositories, so don't publish it.
 
+The page is in English. `./scripts/report.sh --lang ja` writes it in Japanese. When you ask an agent for the report, the `reforge-report` skill writes it in the language you are talking to the agent in. The text is in `scripts/report.lang/<code>.txt`; for a language that has no file yet, the agent copies `en.txt` and translates it.
+
 ## Nightly job (optional)
 
 reforge can keep the Mac up to date and check it every night. It is off by default. `reforge-setup` asks whether you want it and at what time; you can also turn it on yourself.
@@ -261,6 +263,7 @@ scripts/         the tools
   bootstrap.sh     run once on a Mac to provision
   verify.sh        check that the Mac matches the repository
   report.sh        open an HTML page that shows the result of the check
+  report.lang/     the text of that page, one file per language
   nightly.sh       the optional nightly job
 
 home/            what chezmoi applies to your home directory

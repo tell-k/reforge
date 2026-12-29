@@ -3,6 +3,10 @@
 #
 #   ./scripts/report.sh             write the page and open it in the browser
 #   ./scripts/report.sh --no-open   write the page and print its path
+#   ./scripts/report.sh --lang ja   write the page in another language (default: en)
+#
+#   The text of the page is in scripts/report.lang/<code>.txt. To add a language,
+#   copy en.txt to <code>.txt and translate what follows each "=".
 #
 #   The page is written to a temporary directory, not to the repository. It lists the
 #   names of your software and repositories, so don't publish it. Nothing is changed
@@ -12,12 +16,38 @@ set -u
 cd "$(dirname "$0")/.." || exit 1
 SRC="$PWD"
 
+usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 open_page=1
-case "${1:-}" in
-    "") ;;
-    --no-open) open_page=0 ;;
-    *) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
-esac
+lang="en"
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --no-open) open_page=0 ;;
+        --lang)    lang="${2:-}"; [ $# -ge 2 ] && shift ;;
+        --lang=*)  lang="${1#--lang=}" ;;
+        *) usage ;;
+    esac
+    shift
+done
+case "$lang" in ''|*[!A-Za-z0-9_-]*) usage ;; esac
+LANG_DIR="$SRC/scripts/report.lang"
+if [ ! -f "$LANG_DIR/$lang.txt" ]; then
+    printf '!!  There is no text for "%s". Copy %s/en.txt to %s/%s.txt and translate what follows each "=".\n' \
+        "$lang" "$LANG_DIR" "$LANG_DIR" "$lang" >&2
+    exit 2
+fi
+
+# t KEY [values...]: the text for KEY in the chosen language, with each %s filled in.
+# A key that the language file doesn't have is taken from en.txt
+lookup() { awk -v k="$2=" 'index($0, k) == 1 { print substr($0, length(k) + 1); exit }' "$1"; }
+t() {
+    key="$1"
+    shift
+    fmt="$(lookup "$LANG_DIR/$lang.txt" "$key")"
+    [ -n "$fmt" ] || fmt="$(lookup "$LANG_DIR/en.txt" "$key")"
+    [ -n "$fmt" ] || fmt="$key"
+    # shellcheck disable=SC2059
+    printf "$fmt" "$@"
+}
 
 # Load brew only when it is not on PATH (loading it again would reorder PATH)
 if ! command -v brew >/dev/null; then
@@ -103,7 +133,15 @@ if [ -f "$SRC/ghq.dump" ] && command -v ghq >/dev/null; then
 fi
 
 say "Reading the nightly job and chezmoi doctor"
-"$SRC/scripts/nightly.sh" status > "$w/nightly.txt" 2>&1
+# Read from nightly.conf and launchd, not from the English output of nightly.sh status
+conf() { sed -n "s/^$1=\([A-Za-z0-9]*\)[[:space:]]*\$/\1/p" "$SRC/nightly.conf" 2>/dev/null | tail -1; }
+night_enabled="$(conf ENABLED)"
+night_time="$(printf '%02d:%02d' "$((10#$(conf HOUR | grep . || echo 4)))" "$((10#$(conf MINUTE | grep . || echo 0)))")"
+night_upgrade="$(conf UPGRADE | grep . || echo 1)"
+night_loaded=0
+launchctl print "gui/$(id -u)/reforge.nightly" >/dev/null 2>&1 && night_loaded=1
+night_last=""
+[ -f "$HOME/Library/Logs/reforge-nightly.log" ] && night_last="$(head -1 "$HOME/Library/Logs/reforge-nightly.log")"
 doctor_rc=-1
 : > "$w/doctor_bad.txt"
 if command -v chezmoi >/dev/null; then
@@ -115,47 +153,52 @@ fi
 git_branch="$(git -C "$SRC" branch --show-current 2>/dev/null)"
 git_dirty="$(git -C "$SRC" status --porcelain 2>/dev/null | grep -c . || true)"
 if git_ahead="$(git -C "$SRC" rev-list --count '@{u}..HEAD' 2>/dev/null)"; then
-    git_ahead="$git_ahead commit(s) not pushed"
+    git_ahead="$(t git_ahead "$git_ahead")"
 else
-    git_ahead="the branch has no upstream"
+    git_ahead="$(t git_no_upstream)"
 fi
 if [ -f "$SRC/CAPTURE.md" ]; then
     last_capture="$(stat -f '%Sm' -t '%Y-%m-%d %H:%M' "$SRC/CAPTURE.md")"
 else
-    last_capture="never"
+    last_capture="$(t capture_never)"
 fi
 
 # ---- write ---------------------------------------------------------------
 
 pill() {
     case "$1" in
-        ok) echo '<span class="pill ok">OK</span>' ;;
-        fail) echo '<span class="pill fail">FAIL</span>' ;;
-        *) echo "<span class=\"pill skip\">${2:-Not checked}</span>" ;;
+        ok) echo "<span class=\"pill ok\">$(t pill_ok)</span>" ;;
+        fail) echo "<span class=\"pill fail\">$(t pill_fail)</span>" ;;
+        *) echo "<span class=\"pill skip\">$(t "${2:-pill_skip}")</span>" ;;
     esac
 }
-# list <file> <class> <title> [open]: a collapsible list, nothing when the file is empty
+# list <file> <class> <key of the title> [open]: a collapsible list, nothing when the file is empty
 list() {
     n="$(count "$1")"
     [ "$n" -gt 0 ] || return 0
-    printf '<details class="%s"%s><summary>%s <b>%s</b></summary><ul>\n' "$2" "${4:+ open}" "$3" "$n"
+    printf '<details class="%s"%s><summary>%s <b>%s</b></summary><ul>\n' "$2" "${4:+ open}" "$(t "$3")" "$n"
     esc < "$1" | sed 's|.*|<li><code>&</code></li>|'
     echo '</ul></details>'
 }
 pre() { printf '<pre>'; esc < "$1"; echo '</pre>'; }
-card() { printf '<a class="card %s" href="#%s"><span class="name">%s</span>%s<span class="num">%s</span></a>\n' "$2" "$1" "$3" "$(pill "$2" "${5:-}")" "$4"; }
+p() { printf '<p class="%s">%s</p>\n' "$1" "$2"; }
+# card <id> <status> <key of the name> <text> [key of the pill when skipped]
+card() { printf '<a class="card %s" href="#%s"><span class="name">%s</span>%s<span class="num">%s</span></a>\n' "$2" "$1" "$(t "$3")" "$(pill "$2" "${5:-}")" "$4"; }
+h2() { printf '<section id="%s"><h2>%s %s</h2>\n' "$1" "$(t "$2")" "${3:-}"; }
 
 n_brew_missing="$(count "$w/brew_missing.txt")"
 n_dot_bad=$(( $(count "$w/dot_missing.txt") + $(count "$w/dot_differs.txt") ))
 n_repo_missing="$(count "$w/repo_missing.txt")"
 brew_total="$(count "$w/brew_want.txt")"
+if [ "$night_enabled" = 1 ]; then night_text="$(t night_on "$night_time")"; else night_text="$(t night_off)"; fi
+checks=4
 
 {
 cat <<HTML
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="$lang"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>reforge report</title>
+<title>$(t title)</title>
 <style>
 :root { --bg:#f6f7f9; --panel:#fff; --ink:#1f2a44; --sub:#5b6577; --line:#dfe3ea; --ok:#2e8b57; --okbg:#eaf7ee; --fail:#c0392b; --failbg:#fdecea; --skip:#6b7280; --skipbg:#eef0f3; --note:#9a6a00; --notebg:#fff5e0; }
 @media (prefers-color-scheme: dark) { :root { --bg:#14171c; --panel:#1c2028; --ink:#e6e9ef; --sub:#9aa4b5; --line:#2c323d; --okbg:#173224; --failbg:#3a1c19; --skipbg:#272c35; --notebg:#3a2e12; --ok:#5fc48a; --fail:#f0796b; --skip:#9aa4b5; --note:#e2b04a; } }
@@ -182,91 +225,98 @@ ul { margin:0; padding:8px 12px 10px 32px; columns:2; column-gap:28px; } li { br
 code, pre { font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; } pre { margin:0; padding:10px 12px; overflow-x:auto; white-space:pre-wrap; }
 .fix { background:var(--skipbg); border-radius:8px; padding:8px 12px; font-size:13.5px; }
 </style></head><body><main>
-<h1>reforge report</h1>
+<h1>$(t title)</h1>
 <p class="meta">$(date '+%Y-%m-%d %H:%M') · $(scutil --get ComputerName 2>/dev/null | esc) · macOS $(sw_vers -productVersion 2>/dev/null) · $(printf '%s' "$SRC" | esc)</p>
 HTML
 
 if [ "$verify_rc" = 0 ]; then
-    echo '<div class="verdict ok">verify passes: this Mac matches the repository</div>'
+    echo "<div class=\"verdict ok\">$(t verdict_ok)</div>"
 else
-    echo "<div class=\"verdict fail\">verify fails: $verify_rc of 4 checks did not pass</div>"
+    echo "<div class=\"verdict fail\">$(t verdict_fail "$verify_rc" "$checks")</div>"
 fi
 
 echo '<div class="cards">'
-card brewfile "$st_brew" "Brewfile" "$n_brew_missing of $brew_total not installed"
-card dotfiles "$st_dot" "dotfiles" "$n_dot_bad of $dot_total differ or are missing"
-card repos "$st_repo" "Repositories" "$n_repo_missing of $repo_total not cloned"
-card nightly "$st_night" "Nightly job" "$(sed -n 's/^Settings: *//p' "$w/nightly.txt" | esc)" Off
+card brewfile "$st_brew" sec_brewfile "$(t card_brew "$n_brew_missing" "$brew_total")"
+card dotfiles "$st_dot" sec_dotfiles "$(t card_dot "$n_dot_bad" "$dot_total")"
+card repos "$st_repo" sec_repos "$(t card_repo "$n_repo_missing" "$repo_total")"
+card nightly "$st_night" sec_nightly "$night_text" pill_off
 echo '</div>'
 
 # Brewfile
-echo "<section id=\"brewfile\"><h2>Brewfile $(pill "$st_brew")</h2>"
+h2 brewfile sec_brewfile "$(pill "$st_brew")"
 if [ -s "$w/brew_types.txt" ]; then
-    echo "<p class=\"sub\">In the Brewfile: $(awk '{ printf "%s%s %s", (NR > 1 ? ", " : ""), $2, $1 }' "$w/brew_types.txt" | esc)</p>"
+    p sub "$(t brew_types "$(awk '{ printf "%s%s %s", (NR > 1 ? ", " : ""), $2, $1 }' "$w/brew_types.txt" | esc)")"
 else
-    echo '<p class="sub">No Brewfile yet. Run <code>make capture</code>.</p>'
+    p sub "$(t brew_none)"
 fi
-list "$w/brew_missing.txt" bad "In the Brewfile but not installed" open
+list "$w/brew_missing.txt" bad brew_missing open
 if [ "$st_brew" = fail ]; then
-    echo '<p class="fix">To fix: <code>make apply</code> installs them. If you no longer want one, delete its line from the <code>Brewfile</code>.</p>'
+    p fix "$(t brew_fix)"
     [ -s "$w/brew_missing.txt" ] || { section Brewfile > "$w/brew_raw.txt"; pre "$w/brew_raw.txt"; }
 fi
-list "$w/brew_extra.txt" note "Installed but not in the Brewfile"
-[ -s "$w/brew_extra.txt" ] && echo '<p class="sub">These don&#39;t fail verify. <code>make capture</code> appends them to the Brewfile as comments: remove the # from the ones to keep.</p>'
+list "$w/brew_extra.txt" note brew_extra
+[ -s "$w/brew_extra.txt" ] && p sub "$(t brew_extra_note)"
 echo '</section>'
 
 # dotfiles
-echo "<section id=\"dotfiles\"><h2>dotfiles $(pill "$st_dot")</h2>"
-echo "<p class=\"sub\">$dot_total files are kept in <code>home/</code>.</p>"
-list "$w/dot_missing.txt" bad "In the repository but not on this Mac" open
-list "$w/dot_differs.txt" bad "Contents differ" open
-[ "$st_dot" = fail ] && echo '<p class="fix">To fix: <code>make diff</code> shows the differences. <code>make apply</code> makes the Mac match the repository; <code>make capture</code> makes the repository match the Mac.</p>'
-list "$w/dot_extra.txt" note "On this Mac but removed in the repository"
-list "$w/dot_mode.txt" note "Only permissions differ"
+h2 dotfiles sec_dotfiles "$(pill "$st_dot")"
+p sub "$(t dot_total "$dot_total")"
+list "$w/dot_missing.txt" bad dot_missing open
+list "$w/dot_differs.txt" bad dot_differs open
+[ "$st_dot" = fail ] && p fix "$(t dot_fix)"
+list "$w/dot_extra.txt" note dot_extra
+list "$w/dot_mode.txt" note dot_mode
 echo '</section>'
 
 # Repositories
-echo "<section id=\"repos\"><h2>Repositories $(pill "$st_repo")</h2>"
+h2 repos sec_repos "$(pill "$st_repo")"
 if [ "$st_repo" = skip ]; then
-    echo '<p class="sub">Not checked: there is no <code>ghq.dump</code>, or ghq is not installed.</p>'
+    p sub "$(t repo_skip)"
 else
-    echo "<p class=\"sub\">$repo_total repositories are listed in <code>ghq.dump</code>.</p>"
+    p sub "$(t repo_total "$repo_total")"
 fi
-list "$w/repo_missing.txt" bad "In ghq.dump but not cloned" open
-[ "$st_repo" = fail ] && echo '<p class="fix">To fix: <code>make apply</code> clones them (it runs when <code>ghq.dump</code> has changed), or <code>ghq get &lt;url&gt;</code> for one.</p>'
-list "$w/repo_extra.txt" note "Cloned but not in ghq.dump"
-[ -s "$w/repo_extra.txt" ] && echo '<p class="sub">These don&#39;t fail verify. Add the ones you want on every Mac to <code>ghq.dump</code>.</p>'
+list "$w/repo_missing.txt" bad repo_missing open
+[ "$st_repo" = fail ] && p fix "$(t repo_fix)"
+list "$w/repo_extra.txt" note repo_extra
+[ -s "$w/repo_extra.txt" ] && p sub "$(t repo_extra_note)"
 echo '</section>'
 
 # Nightly job
-echo "<section id=\"nightly\"><h2>Nightly job $(pill "$st_night" Off)</h2>"
-pre "$w/nightly.txt"
-[ "$st_night" = fail ] && echo '<p class="fix">To fix: <code>./scripts/nightly.sh sync</code> registers the job on this Mac.</p>'
-[ "$st_night" = skip ] && echo '<p class="sub">The job is off. <code>./scripts/nightly.sh enable HH:MM</code> turns it on.</p>'
+h2 nightly sec_nightly "$(pill "$st_night" pill_off)"
+if [ "$night_enabled" = 1 ]; then
+    if [ "$night_upgrade" = 1 ]; then what="$(t night_upgrade)"; else what="$(t night_check_only)"; fi
+    if [ "$night_loaded" = 1 ]; then where="$(t night_registered)"; else where="$(t night_not_registered)"; fi
+    printf '<p><b>%s</b> · %s %s</p>\n' "$night_text" "$what" "$where"
+    p sub "$(t night_last_run "$(printf '%s' "${night_last:-$(t night_never)}" | esc)")"
+else
+    printf '<p><b>%s</b></p>\n' "$night_text"
+    p sub "$(t night_enable)"
+fi
+[ "$st_night" = fail ] && p fix "$(t night_fix)"
 echo '</section>'
 
 # chezmoi doctor
 if [ "$doctor_rc" = 0 ]; then st_doc=ok; elif [ "$doctor_rc" = -1 ]; then st_doc=skip; else st_doc=fail; fi
-echo "<section id=\"doctor\"><h2>chezmoi doctor $(pill "$st_doc")</h2>"
+h2 doctor sec_doctor "$(pill "$st_doc")"
 if [ "$st_doc" = skip ]; then
-    echo '<p class="sub">chezmoi is not installed. Run <code>make bootstrap</code>.</p>'
+    p sub "$(t doctor_missing)"
 elif [ -s "$w/doctor_bad.txt" ]; then
-    echo '<p class="sub">Lines that are not ok or info (warnings don&#39;t fail the check):</p>'
+    p sub "$(t doctor_bad)"
     pre "$w/doctor_bad.txt"
 else
-    echo '<p class="sub">Every line is ok or info.</p>'
+    p sub "$(t doctor_ok)"
 fi
 echo '</section>'
 
 # The repository
-echo '<section id="repository"><h2>The repository</h2>'
-echo "<p>Last capture: <b>$(printf '%s' "$last_capture" | esc)</b> · branch <code>$(printf '%s' "$git_branch" | esc)</code> · $git_dirty uncommitted file(s) · $(printf '%s' "$git_ahead" | esc)</p>"
+h2 repository sec_repository
+printf '<p>%s</p>\n' "$(t repo_state "$(printf '%s' "$last_capture" | esc)" "$(printf '%s' "$git_branch" | esc)" "$git_dirty" "$(printf '%s' "$git_ahead" | esc)")"
 echo '</section>'
 
-echo '<section><h2>Output of verify.sh</h2><details><summary>Show</summary>'
+printf '<section><h2>%s</h2><details><summary>%s</summary>\n' "$(t sec_verify_output)" "$(t show)"
 pre "$w/verify.txt"
 echo '</details></section>'
-echo '<p class="sub">This page is a snapshot. It lists the names of your software and repositories: keep it on this Mac.</p>'
+p sub "$(t footer)"
 echo '</main></body></html>'
 } > "$out"
 
