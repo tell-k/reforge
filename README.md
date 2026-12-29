@@ -117,12 +117,20 @@ This writes the files below. It doesn't change the Mac, except that it runs `bre
 
 | File | Contents |
 |---|---|
-| `Brewfile` | Everything installed with Homebrew: formulae, casks, App Store apps, VS Code extensions and so on. Apps you installed by hand that have a cask of the same name are appended as comments |
+| `Brewfile` | The first time: everything installed with Homebrew (formulae, casks, App Store apps, VS Code extensions and so on). Apps you installed by hand that have a cask of the same name are appended as comments |
 | `home/dot_*` etc. | The config files listed in `dotfiles.list` that exist on this Mac |
-| `ghq.dump` | URLs of the repositories managed by [ghq](https://github.com/x-motemen/ghq), if you use it |
+| `ghq.dump` | The first time: URLs of the repositories managed by [ghq](https://github.com/x-motemen/ghq), if you use it |
 | `CAPTURE.md` | A summary of what was found: apps installed by hand, dotfiles that were skipped, and where lines that look like secrets are |
 
 Read `CAPTURE.md`, check the result with `git diff`, then commit and push. You can run it as many times as you like.
+
+Once the `Brewfile` and `ghq.dump` exist, they are yours: edit them, reorder them, add comments. Later captures keep them as they are and only report what differs.
+
+- **Installed but not in the `Brewfile`**: appended at the end as comments. Remove the `#` from the lines you want to keep. Leave the others commented, and capture won't add them again.
+- **In the `Brewfile` but not installed**: listed in `CAPTURE.md`. No line is removed.
+- **Cloned but not in `ghq.dump`**: listed in `CAPTURE.md`. Add the ones you want on every Mac.
+
+To throw away your edits and write both files again from the Mac, run `./scripts/capture.sh --reset`.
 
 ### 2. Apply on a Mac
 
@@ -242,8 +250,8 @@ Check what will run with `make diff` before `make apply`.
 ```
 README.md, README.ja.md, LICENSE, AGENTS.md, Makefile
 
-Brewfile         what Homebrew installs                        written by capture
-ghq.dump         your repositories                             written by capture
+Brewfile         what Homebrew installs                        written by the first capture, then yours to edit
+ghq.dump         your repositories                             written by the first capture, then yours to edit
 CAPTURE.md       summary of the last capture                   written by capture
 dotfiles.list    the config files to capture                   edit this
 nightly.conf     settings of the optional nightly job          change with scripts/nightly.sh

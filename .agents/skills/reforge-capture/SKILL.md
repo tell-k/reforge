@@ -12,12 +12,15 @@ Reply in the language the user writes in.
 
 ## Steps
 
-1. Run `./scripts/capture.sh`. It writes `Brewfile`, the dotfiles, `ghq.dump` and `CAPTURE.md`.
+1. Run `./scripts/capture.sh`. The first time it writes `Brewfile`, the dotfiles, `ghq.dump` and `CAPTURE.md`. When a `Brewfile` or `ghq.dump` already exists it is kept as it is: what is installed but not in the `Brewfile` is appended there as comments, and the other differences are listed in `CAPTURE.md`.
 2. Read `CAPTURE.md` and `git diff` (`git status` the first time) and work through them in this order. Ask the user before changing anything that needs a decision.
    - **A public or unverified remote**: if `CAPTURE.md` says `origin` is public or could not be verified as private, stop and follow step 2 of the `reforge-setup` skill before anything else.
    - **Lines that look like secrets**: look at these first. If a line holds a real secret, delete the line, or remove the file with `chezmoi --source . forget` and take it out of `dotfiles.list`. Never print the value in the conversation.
    - **Dotfiles that were not captured**: chezmoi refused them because of a possible secret. Don't open them or rerun the command to see why: ask the user to look at the file themselves and move the secret into a separate file. If `CAPTURE.md` says an earlier copy is still in the repository, tell the user the three steps listed there.
    - **Apps installed by hand**: for each cask candidate commented out at the end of the `Brewfile`, check with `brew info --cask <name>` that it is the same app, and remove the `#` if so. For apps with no cask, try `brew search --cask <word>` for another name.
+   - **Installed but not in the Brewfile**: the commented lines `capture.sh` appended at the end. Ask the user which to keep, remove the `#` from those and move them where they belong. Leave the rest commented, so that the next capture doesn't add them again.
+   - **In the Brewfile but not installed**: listed in `CAPTURE.md`. Ask whether each is still wanted. Delete the line if not; otherwise leave it for `make apply`.
+   - **Cloned but not in ghq.dump**: listed in `CAPTURE.md`. Add the ones the user wants on every Mac.
    - **Tidying the Brewfile**: ask the user what they no longer use and remove those lines. Only remove them from the `Brewfile`: don't uninstall anything from the Mac.
    - **Dotfiles that are symbolic links**: decide how whatever manages the link target (a dotfiles repository, for example) gets onto the new Mac. If it is a repository, add a script that clones and applies it.
 3. Look at what `capture.sh` doesn't cover. Show the user what you found and reflect only what they want carried over.
@@ -42,5 +45,5 @@ End the report with the ones that apply. Do them only when asked.
 ## Rules
 
 - Never put secrets in the repository: tokens, keys, passwords, `.env` files, the keys in `~/.ssh`, `~/.aws/credentials` and the like.
-- `capture.sh` rewrites `Brewfile`, `ghq.dump` and `CAPTURE.md` every time. After a run, check `git diff Brewfile` and restore any hand edits that were lost.
+- `capture.sh` rewrites `CAPTURE.md` every time. It keeps an existing `Brewfile` and `ghq.dump` and only appends comments to the `Brewfile`. Never run `./scripts/capture.sh --reset` without asking: it writes both files again from the Mac and discards the user's edits.
 - Shell scripts must work with the bash 3.2 that ships with macOS.
