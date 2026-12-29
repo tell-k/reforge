@@ -15,6 +15,27 @@ You don't need a dotfiles repository. If you don't have one, your config files a
 
 It is made to be driven by a coding agent (Claude Code, Codex CLI, GitHub Copilot CLI, Antigravity CLI, Kiro CLI): ask the agent to set it up, and the bundled skills do the rest. You can also run every step by hand.
 
+## How it works
+
+![How reforge works. The numbers show the order of the flow](docs/img/architecture.svg)
+
+The numbers show the order of the flow.
+
+| No. | Flow | What happens |
+|---|---|---|
+| 1 | You → AI agent | You ask the agent to "set up reforge". The `reforge-setup` skill starts |
+| 2 | AI agent → capture | The agent runs `scripts/capture.sh`. By hand: `make capture` |
+| 3 | The Mac → capture | capture inspects what Homebrew installed, the apps, the config files in `dotfiles.list` and your repositories |
+| 4 | capture → your repository | It writes `Brewfile`, `home/`, `ghq.dump` and `CAPTURE.md`. After you review them, they are committed and pushed to your private repository |
+| 5 | Your repository → the Mac to provision | You clone the repository on the Mac to provision |
+| 6 | AI agent, or you → bootstrap | `scripts/bootstrap.sh` installs Homebrew and chezmoi and registers the repository as the chezmoi source |
+| 7 | bootstrap → apply | `make apply` installs the software, places the config files and clones the repositories |
+| 8 | apply → verify | `scripts/verify.sh` checks the Mac against the repository and reports what differs |
+
+The dashed line is the optional nightly job: launchd runs the Homebrew upgrade and the same check every night. It is off by default.
+
+The Mac you use now and the Mac to provision can be the same Mac, for example after a clean install.
+
 ## Requirements
 
 - macOS
