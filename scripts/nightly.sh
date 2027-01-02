@@ -5,6 +5,7 @@
 #   ./scripts/nightly.sh disable                         turn it off and unregister it
 #   ./scripts/nightly.sh status                          show the settings and whether it is registered
 #   ./scripts/nightly.sh sync                            make this Mac match nightly.conf (used by make apply)
+#                                                        and give the job the PATH of this terminal
 #   ./scripts/nightly.sh run                             what the job runs each night
 #
 #   The settings are kept in nightly.conf, so another Mac provisioned from this
@@ -49,6 +50,8 @@ load_brew() {
     fi
 }
 
+xml_esc() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
+
 is_loaded() { launchctl print "$DOMAIN/$LABEL" >/dev/null 2>&1; }
 
 sync_job() {
@@ -63,7 +66,11 @@ sync_job() {
         return 0
     fi
     mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
-    src_xml="$(printf '%s' "$SRC" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g')"
+    src_xml="$(xml_esc "$SRC")"
+    # launchd starts the job with a minimal environment. brew bundle needs the PATH of the terminal
+    # to find npm and node from a version manager, and GOPATH to find the tools installed with go
+    env_xml="<key>PATH</key><string>$(xml_esc "$PATH")</string>"
+    [ -n "${GOPATH:-}" ] && env_xml="$env_xml<key>GOPATH</key><string>$(xml_esc "$GOPATH")</string>"
     cat > "$PLIST" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -77,6 +84,8 @@ sync_job() {
     <string>$src_xml/scripts/nightly.sh</string>
     <string>run</string>
   </array>
+  <key>EnvironmentVariables</key>
+  <dict>$env_xml</dict>
   <key>StartCalendarInterval</key>
   <dict><key>Hour</key><integer>$((10#$hour))</integer><key>Minute</key><integer>$((10#$minute))</integer></dict>
   <key>ProcessType</key>
@@ -148,7 +157,7 @@ case "${1:-}" in
         exit "$rc"
         ;;
     *)
-        sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
+        sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
         exit 1
         ;;
 esac
