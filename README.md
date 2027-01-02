@@ -151,6 +151,18 @@ make verify      # check that everything is in place
 2. Config files are placed in your home directory
 3. `ghq import` clones your repositories
 
+## What is not in the repository
+
+`make verify` finds what is in the repository but not on the Mac. For the other direction:
+
+```bash
+make unmanaged
+```
+
+`scripts/unmanaged.sh` lists the packages, the apps and the settings (`~/.*`, `~/.config`, `~/Library/LaunchAgents`) that the repository doesn't hold. It reads names only, not the contents of files, and changes nothing. To stop a package or a cask from being listed, add its line to the `Brewfile`; a commented line is enough.
+
+The nightly job runs it with `--record`: what is new since the last time is recorded in `~/.local/state/reforge/unmanaged.tsv` (kept per Mac, not in the repository) and shown in a macOS notification, once per item. The first run only records.
+
 ## Status report
 
 ```bash
@@ -174,7 +186,7 @@ reforge can keep the Mac up to date and check it every night. It is off by defau
 ./scripts/nightly.sh disable
 ```
 
-Each night the job runs `brew update`, `brew upgrade --formula` and `brew cleanup` (unless `--no-upgrade`), then `chezmoi doctor` and `./scripts/verify.sh`. The output goes to `~/Library/Logs/reforge-nightly.log`, and a macOS notification appears when a check fails. The Mac has to be awake at that time.
+Each night the job runs `brew update`, `brew upgrade --formula` and `brew cleanup` (unless `--no-upgrade`), then `chezmoi doctor`, `./scripts/verify.sh` and `./scripts/unmanaged.sh --record`. The output goes to `~/Library/Logs/reforge-nightly.log`, and a macOS notification appears when a check fails or when something new is not in the repository. The Mac has to be awake at that time.
 
 The settings are stored in `nightly.conf`. Commit it, and `make apply` registers the same job on every Mac you provision from the repository.
 
@@ -264,6 +276,7 @@ scripts/         the tools
   capture.sh       inspect the current Mac and write the files above
   bootstrap.sh     run once on a Mac to provision
   verify.sh        check that the Mac matches the repository
+  unmanaged.sh     list what is on the Mac but not in the repository
   report.sh        open an HTML page that shows the result of the check
   report.lang/     the text of that page, one file per language
   nightly.sh       the optional nightly job

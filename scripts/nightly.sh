@@ -151,6 +151,10 @@ case "${1:-}" in
         chezmoi --source "$SRC" doctor || rc=1
         echo ""
         "$SRC/scripts/verify.sh" || rc=1
+        echo ""
+        echo "=== Not in the repository ==="
+        # Shows its own notification for what is new. That is not a failure
+        "$SRC/scripts/unmanaged.sh" --record || rc=1
         if [ "$rc" != 0 ]; then
             osascript -e 'display notification "See ~/Library/Logs/reforge-nightly.log" with title "reforge: the nightly check found a problem"' 2>/dev/null
         fi

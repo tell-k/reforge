@@ -60,7 +60,7 @@ Run `make verify`. On the Mac that was just captured it should pass. If it doesn
 
 The repository ships an optional nightly job (`nightly.sh`). It is off until the user turns it on. Always ask; never turn it on without an answer.
 
-Explain what it does: every night it runs `brew update`, `brew upgrade --formula` and `brew cleanup`, then `chezmoi doctor` and `./scripts/verify.sh`, writes `~/Library/Logs/reforge-nightly.log`, and shows a macOS notification when a check fails. Then ask these three questions:
+Explain what it does: every night it runs `brew update`, `brew upgrade --formula` and `brew cleanup`, then `chezmoi doctor`, `./scripts/verify.sh` and `./scripts/unmanaged.sh --record`, writes `~/Library/Logs/reforge-nightly.log`, and shows a macOS notification when a check fails or when something new on the Mac is not in the repository. Then ask these three questions:
 
 1. Turn it on? (default: no)
 2. At what time? (default: 04:00. The Mac must be awake then, so suggest a time when it usually is)

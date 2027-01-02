@@ -151,6 +151,18 @@ make verify      # 入ったかを確かめる
 2. 設定ファイルをホームディレクトリに配置する
 3. `ghq import` でリポジトリを clone する
 
+## リポジトリにないもの
+
+`make verify` が見つけるのは、リポジトリにあるのに Mac にないもの。逆の向きは次のコマンドで調べる。
+
+```bash
+make unmanaged
+```
+
+`scripts/unmanaged.sh` が、リポジトリが持っていないパッケージ、アプリ、設定（`~/.*`、`~/.config`、`~/Library/LaunchAgents`）を一覧にする。見るのは名前だけで、ファイルの中身は読まない。何も変更しない。パッケージや cask を一覧から外したいときは、その行を `Brewfile` に足す。コメントにした行でもよい。
+
+夜間ジョブは `--record` を付けて動かす。前回より増えたものを `~/.local/state/reforge/unmanaged.tsv`（Mac ごと。リポジトリには入らない）に記録し、1 つにつき 1 回だけ macOS の通知で知らせる。初回は記録だけする。
+
 ## 状況のレポート
 
 ```bash
@@ -174,7 +186,7 @@ HTML はリポジトリではなく一時ディレクトリに書き出す。使
 ./scripts/nightly.sh disable
 ```
 
-ジョブは毎晩、`brew update`、`brew upgrade --formula`、`brew cleanup` を実行し（`--no-upgrade` のときは省く）、続けて `chezmoi doctor` と `./scripts/verify.sh` を実行する。出力は `~/Library/Logs/reforge-nightly.log` に書かれ、チェックが失敗すると macOS の通知が出る。その時刻に Mac が起きている必要がある。
+ジョブは毎晩、`brew update`、`brew upgrade --formula`、`brew cleanup` を実行し（`--no-upgrade` のときは省く）、続けて `chezmoi doctor`、`./scripts/verify.sh`、`./scripts/unmanaged.sh --record` を実行する。出力は `~/Library/Logs/reforge-nightly.log` に書かれ、チェックが失敗したときと、リポジトリにないものが増えたときに macOS の通知が出る。その時刻に Mac が起きている必要がある。
 
 設定は `nightly.conf` に保存される。コミットしておくと、このリポジトリから環境を作るどの Mac にも、`make apply` で同じジョブが登録される。
 
@@ -264,6 +276,7 @@ scripts/         道具
   capture.sh       いまの Mac を調べて、上のファイルを書き出す
   bootstrap.sh     環境を作る Mac で最初に 1 回実行する
   verify.sh        リポジトリの内容どおりになっているかを確かめる
+  unmanaged.sh     Mac にあるのにリポジトリにないものを一覧にする
   report.sh        チェックの結果を示す HTML を開く
   report.lang/     そのページの文面。言語ごとに 1 ファイル
   nightly.sh       任意の夜間ジョブ
