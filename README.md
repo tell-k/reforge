@@ -178,6 +178,8 @@ Each night the job runs `brew update`, `brew upgrade --formula` and `brew cleanu
 
 The settings are stored in `nightly.conf`. Commit it, and `make apply` registers the same job on every Mac you provision from the repository.
 
+The job uses the `PATH` of the terminal in which it was registered. If the nightly check can't find a command that is installed (after you switch to another Node version with nvm, for example, or on a new Mac whose shell configuration was not loaded yet), run `./scripts/nightly.sh sync` in a new terminal.
+
 ## What is not carried over
 
 `capture.sh` doesn't look at the following. Ask `reforge-capture`, or add a script by hand.

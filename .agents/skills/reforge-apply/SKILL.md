@@ -17,7 +17,7 @@ Reply in the language the user writes in.
 4. Run `make verify` and look into anything that failed.
    - Try each formula or cask that didn't install with `brew install <name>` and find the cause. If it can't be installed on this CPU or macOS version, propose a replacement.
    - For repositories that couldn't be cloned, check authentication (`gh auth login`, SSH keys).
-5. Run `./scripts/nightly.sh status`. If `nightly.conf` turns the nightly job on, `make apply` has registered it on this Mac: tell the user it will run and at what time. If they don't want it on this Mac, `./scripts/nightly.sh disable` turns it off (this changes `nightly.conf` for every Mac).
+5. Run `./scripts/nightly.sh status`. If `nightly.conf` turns the nightly job on, `make apply` has registered it on this Mac: tell the user it will run and at what time. If they don't want it on this Mac, `./scripts/nightly.sh disable` turns it off (this changes `nightly.conf` for every Mac). The job keeps the `PATH` of the terminal that registered it: if `make apply` changed the shell configuration or installed a language version manager, have the user run `./scripts/nightly.sh sync` in a new terminal.
 6. Report what is left: the apps under "Apps installed by hand" in `CAPTURE.md`, and anything that needs doing by hand (signing in, licences, moving SSH keys, accessibility permissions and so on).
 
 ## Next steps to propose
