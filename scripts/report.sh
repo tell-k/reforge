@@ -93,11 +93,17 @@ say "Comparing the Brewfile with what is installed"
 section Brewfile | sed -nE 's/^(→|->) *//p' > "$w/brew_missing.txt"
 : > "$w/brew_extra.txt"
 : > "$w/brew_types.txt"
+: > "$w/brew_error.txt"   # why what is installed could not be listed
 if [ -f "$SRC/Brewfile" ]; then
     brew_keys < "$SRC/Brewfile" > "$w/brew_want.txt"
     sed -nE 's/^([a-z_]+) ".*/\1/p' "$SRC/Brewfile" | sort | uniq -c | awk '{ print $2 " " $1 }' > "$w/brew_types.txt"
-    if brew bundle dump --file=- 2>/dev/null | brew_keys > "$w/brew_have.txt" && [ -s "$w/brew_have.txt" ]; then
+    if brew bundle dump --file=- > "$w/brew_dump.txt" 2> "$w/brew_dump.err"; then
+        brew_keys < "$w/brew_dump.txt" > "$w/brew_have.txt"
         comm -23 "$w/brew_have.txt" "$w/brew_want.txt" > "$w/brew_extra.txt"
+    else
+        # From the first error on. A tap URL can have credentials in it
+        sed -n '/^Error/,$p' "$w/brew_dump.err" | sed -E 's#(https?://)[^/"[:space:]]*@#\1#g' > "$w/brew_error.txt"
+        [ -s "$w/brew_error.txt" ] || echo "brew bundle dump failed" > "$w/brew_error.txt"
     fi
 fi
 
@@ -256,6 +262,10 @@ if [ "$st_brew" = fail ]; then
 fi
 list "$w/brew_extra.txt" note brew_extra
 [ -s "$w/brew_extra.txt" ] && p sub "$(t brew_extra_note)"
+if [ -s "$w/brew_error.txt" ]; then
+    p fix "$(t brew_extra_error)"
+    pre "$w/brew_error.txt"
+fi
 echo '</section>'
 
 # dotfiles

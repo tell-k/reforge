@@ -23,6 +23,7 @@ brew_missing=Brewfile にあるが、入っていないもの
 brew_fix=直し方: <code>make apply</code> で入ります。もう要らないものは、<code>Brewfile</code> からその行を消してください。
 brew_extra=入っているが、Brewfile にないもの
 brew_extra_note=verify の失敗にはなりません。<code>make capture</code> が Brewfile の末尾にコメントで足すので、残すものだけ # を外してください。
+brew_extra_error=入っているが Brewfile にないものは、調べられませんでした。<code>brew bundle dump</code> が失敗しています。
 dot_total=<code>home/</code> に %s 個のファイルを置いています。
 dot_missing=リポジトリにあるが、この Mac にないもの
 dot_differs=内容が違うもの

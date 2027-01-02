@@ -25,6 +25,7 @@ brew_missing=In the Brewfile but not installed
 brew_fix=To fix: <code>make apply</code> installs them. If you no longer want one, delete its line from the <code>Brewfile</code>.
 brew_extra=Installed but not in the Brewfile
 brew_extra_note=These don't fail verify. <code>make capture</code> appends them to the Brewfile as comments: remove the # from the ones to keep.
+brew_extra_error=Could not check what is installed but not in the Brewfile: <code>brew bundle dump</code> failed.
 dot_total=%s files are kept in <code>home/</code>.
 dot_missing=In the repository but not on this Mac
 dot_differs=Contents differ
